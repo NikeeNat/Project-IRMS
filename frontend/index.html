@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en" data-header="overlay">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IRMS — Incident Report Management System</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/home.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/validation.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+  <script src="JS/contact.js" defer></script>
+  <script src="JS/home.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <!-- 1. Full-Bleed Photo Hero -->
+    <section class="home-hero" data-hero>
+      <img src="assets/slide1.jpg" width="1200" height="675" fetchpriority="high" alt="Campus incident reporting workflow" class="hero-bg">
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="hero-content">
+        <div class="hero-copy">
+          <span class="eyebrow eyebrow-dark">Incident Report Management System</span>
+          <h1>Report. Review. Resolve.</h1>
+          <p>A structured, role-protected platform for submitting campus and workplace incident reports, attaching verified evidence, and tracking every update through closure.</p>
+          <a href="report-incident.html" class="btn-cta">
+            <span class="cta-tile" aria-hidden="true">
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow-right"></use></svg>
+            </span>
+            Submit a report
+          </a>
+
+          <div class="hero-trust" aria-label="Platform guarantees">
+            <span class="trust-item"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-shield"></use></svg> Role-based access control</span>
+            <span class="trust-item"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-paperclip"></use></svg> Verified 5 MB uploads</span>
+            <span class="trust-item"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-clock"></use></svg> Full audit timeline</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-chevron" aria-hidden="true">
+        <svg viewBox="0 0 1440 60" preserveAspectRatio="none">
+          <polygon points="0,60 720,4 1440,60" fill="#FF5C00"/>
+          <polygon points="0,60 720,16 1440,60" fill="#FFFFFF"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2. White Capabilities Summary (4 borderless columns) -->
+    <section class="home-services" aria-labelledby="capTitle">
+      <div class="wrap-home">
+        <div class="section-head">
+          <span class="eyebrow">Capabilities</span>
+          <h2 id="capTitle">Everything needed from intake to closure.</h2>
+          <p>Four connected workflows replace scattered emails and paper incident logs.</p>
+        </div>
+
+        <div class="service-summary-grid">
+          <a href="report-incident.html" class="service-summary-card">
+            <svg class="service-summary-icon" aria-hidden="true"><use href="assets/icons.svg#i-clipboard"></use></svg>
+            <h3>Structured intake</h3>
+            <p>Standardized forms capture category, priority, date, location, people involved, and optional verified evidence.</p>
+            <span class="service-summary-arrow">Open form <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+          </a>
+          <a href="guidelines.html" class="service-summary-card">
+            <svg class="service-summary-icon" aria-hidden="true"><use href="assets/icons.svg#i-shield"></use></svg>
+            <h3>Controlled triage</h3>
+            <p>Six validated lifecycle stages prevent skipped steps and ensure ownership is assigned before work begins.</p>
+            <span class="service-summary-arrow">Read guidelines <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+          </a>
+          <a href="track-analyze.html" class="service-summary-card">
+            <svg class="service-summary-icon" aria-hidden="true"><use href="assets/icons.svg#i-chart"></use></svg>
+            <h3>Live public summary</h3>
+            <p>Anonymized counts by status and category keep trends transparent without exposing reporter identities.</p>
+            <span class="service-summary-arrow">View analytics <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+          </a>
+          <a href="about.html" class="service-summary-card">
+            <svg class="service-summary-icon" aria-hidden="true"><use href="assets/icons.svg#i-users"></use></svg>
+            <h3>Role separation</h3>
+            <p>Reporters track only their own cases while authorized officers and admins investigate, assign, and audit.</p>
+            <span class="service-summary-arrow">Learn more <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Pale-Gray About + Live Stats -->
+    <section class="home-about" aria-labelledby="aboutTitle">
+      <div class="wrap-home">
+        <div class="about-grid">
+          <div class="about-copy">
+            <span class="eyebrow">About IRMS</span>
+            <h2 id="aboutTitle">Built for accountability, speed, and privacy.</h2>
+            <p>IRMS gives students, staff, and safety officers one reliable record for every incident. Passwords are stored with salted PBKDF2-SHA256 hashes, sessions are revocable, and deleted accounts preserve existing incident audit trails.</p>
+
+            <div class="about-stats" id="homeAboutStats" aria-label="Live platform totals">
+              <div>
+                <div class="about-stat-val" id="homeStatTotal">—</div>
+                <div class="about-stat-label">Total incidents</div>
+              </div>
+              <div>
+                <div class="about-stat-val" id="homeStatOpen">—</div>
+                <div class="about-stat-label">Open cases</div>
+              </div>
+              <div>
+                <div class="about-stat-val" id="homeStatResolved">—</div>
+                <div class="about-stat-label">Resolved or closed</div>
+              </div>
+            </div>
+
+            <a href="about.html" class="btn-cta-ink">
+              <span class="cta-tile" aria-hidden="true">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow-right"></use></svg>
+              </span>
+              How IRMS works
+            </a>
+          </div>
+
+          <div class="about-media">
+            <img src="assets/slide2.jpg" width="1200" height="800" loading="lazy" alt="IRMS incident tracking and triage overview">
+            <div class="about-badge" aria-hidden="true">
+              <strong>6</strong>
+              <span>Lifecycle stages</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Dark Process Section + Visual Pair -->
+    <section class="home-process" aria-labelledby="processTitle">
+      <div class="wrap-home">
+        <div class="section-head">
+          <span class="eyebrow eyebrow-dark">Workflow</span>
+          <h2 id="processTitle">Three steps from discovery to verified closure.</h2>
+          <p>Every action appends an actor-stamped note to the report timeline.</p>
+        </div>
+
+        <div class="process-grid">
+          <div class="process-step">
+            <div class="process-num">01</div>
+            <h3>Submit facts</h3>
+            <p>Signed-in reporters enter title, category, priority, date, location, description, and optional verified images or PDFs.</p>
+          </div>
+          <div class="process-step">
+            <div class="process-num">02</div>
+            <h3>Review &amp; assign</h3>
+            <p>Officers validate details, confirm severity, assign an active owner, and move the case into active investigation.</p>
+          </div>
+          <div class="process-step">
+            <div class="process-num">03</div>
+            <h3>Resolve &amp; close</h3>
+            <p>Corrective actions and notes are recorded on the timeline until resolved, verified, and formally closed.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="process-showcase" aria-label="Platform visual overview">
+        <figure>
+          <img src="assets/slide1.jpg" width="1200" height="675" loading="lazy" alt="Structured incident intake workflow">
+          <figcaption>Intake &amp; evidence capture</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/slide2.jpg" width="1200" height="800" loading="lazy" alt="Role-based triage and analytics">
+          <figcaption>Triage &amp; live tracking</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5. White Asymmetric Gallery (2 over 3) -->
+    <section class="home-gallery" aria-labelledby="galleryTitle">
+      <div class="wrap-home">
+        <div class="section-head">
+          <span class="eyebrow">Coverage</span>
+          <h2 id="galleryTitle">Categories supported across the institution.</h2>
+          <p>Select any category guide to review what details help officers respond faster.</p>
+        </div>
+
+        <div class="gallery-top">
+          <a href="guidelines.html#categoriesHeading" class="project-card">
+            <img src="assets/slide1.jpg" width="1200" height="675" loading="lazy" alt="Safety hazard and accident reporting">
+            <div class="project-meta">
+              <span class="accent-rule" aria-hidden="true"></span>
+              <h3>Safety hazards &amp; injuries</h3>
+              <p>Wet floors, exposed wiring, blocked exits, collisions, and near-misses.</p>
+              <span class="project-link">View guideline</span>
+            </div>
+          </a>
+          <a href="guidelines.html#categoriesHeading" class="project-card">
+            <img src="assets/slide2.jpg" width="1200" height="800" loading="lazy" alt="Security and unauthorized access reporting">
+            <div class="project-meta">
+              <span class="accent-rule" aria-hidden="true"></span>
+              <h3>Security issues</h3>
+              <p>Unauthorized access, theft, or suspicious activity in restricted spaces.</p>
+              <span class="project-link">View guideline</span>
+            </div>
+          </a>
+        </div>
+
+        <div class="gallery-bottom">
+          <a href="guidelines.html#categoriesHeading" class="project-card">
+            <img src="assets/slide2.jpg" width="1200" height="800" loading="lazy" alt="Property damage reporting">
+            <div class="project-meta">
+              <span class="accent-rule" aria-hidden="true"></span>
+              <h3>Property damage</h3>
+              <p>Broken chairs, doors, windows, and lab fixtures.</p>
+              <span class="project-link">View guideline</span>
+            </div>
+          </a>
+          <a href="guidelines.html#categoriesHeading" class="project-card">
+            <img src="assets/slide1.jpg" width="1200" height="675" loading="lazy" alt="Equipment and technical issues">
+            <div class="project-meta">
+              <span class="accent-rule" aria-hidden="true"></span>
+              <h3>Equipment &amp; IT</h3>
+              <p>Projectors, lab hardware, software, and network outages.</p>
+              <span class="project-link">View guideline</span>
+            </div>
+          </a>
+          <a href="track-analyze.html" class="project-card">
+            <img src="assets/slide2.jpg" width="1200" height="800" loading="lazy" alt="Public incident analytics">
+            <div class="project-meta">
+              <span class="accent-rule" aria-hidden="true"></span>
+              <h3>Public analytics</h3>
+              <p>Anonymized counts by status and category.</p>
+              <span class="project-link">Open overview</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Split Conversion Section (Existing Live Contact Form) -->
+    <section class="home-quote" id="contact" aria-labelledby="contactHeading">
+      <div class="quote-media">
+        <img src="assets/slide1.jpg" width="1200" height="675" loading="lazy" alt="Support desk assistance">
+      </div>
+
+      <div class="quote-panel">
+        <div class="quote-inner">
+          <span class="eyebrow">Support desk</span>
+          <h2 id="contactHeading">Need help with access or a report?</h2>
+          <p>Messages are logged directly for administrator review.</p>
+
+          <div id="contactAlert" class="alert"></div>
+
+          <form id="contactForm" novalidate>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="fullName">Full name *</label>
+                <div class="input-icon-wrap">
+                  <svg class="icon icon-sm field-icon" aria-hidden="true"><use href="assets/icons.svg#i-user"></use></svg>
+                  <input type="text" id="fullName" name="fullName" class="form-control" autocomplete="name" maxlength="120" required>
+                </div>
+                <div class="form-error"></div>
+              </div>
+
+              <div class="form-group">
+                <label for="email">Email *</label>
+                <div class="input-icon-wrap">
+                  <svg class="icon icon-sm field-icon" aria-hidden="true"><use href="assets/icons.svg#i-message"></use></svg>
+                  <input type="email" id="email" name="email" class="form-control" autocomplete="email" maxlength="254" required>
+                </div>
+                <div class="form-error"></div>
+              </div>
+
+              <div class="form-group full">
+                <label for="subject">Subject *</label>
+                <select id="subject" name="subject" class="form-control" required>
+                  <option value="">Select subject</option>
+                  <option>General Enquiry</option>
+                  <option>Technical Support</option>
+                  <option>Reporting Assistance</option>
+                  <option>Account &amp; Access</option>
+                  <option>Feedback</option>
+                  <option>Other</option>
+                </select>
+                <div class="form-error"></div>
+              </div>
+
+              <div class="form-group full">
+                <label for="message">Message *</label>
+                <textarea id="message" name="message" class="form-control" maxlength="4000" required placeholder="Describe how our team can help."></textarea>
+                <div class="form-error"></div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-submit">
+              <span class="cta-tile" aria-hidden="true">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons.svg#i-arrow-right"></use></svg>
+              </span>
+              <span class="cta-label">Send message</span>
+              <span class="btn-spinner" aria-hidden="true"></span>
+            </button>
+          </form>
+
+          <div class="quote-chips" aria-label="Coverage scope">
+            <span class="quote-chip">Students</span>
+            <span class="quote-chip">Faculty &amp; staff</span>
+            <span class="quote-chip">Safety officers</span>
+            <span class="quote-chip">Administrators</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Pale-Gray FAQ Section -->
+    <section class="home-faq" id="faq" aria-labelledby="faqHeading">
+      <div class="wrap-home">
+        <div class="section-head">
+          <span class="eyebrow">FAQs</span>
+          <h2 id="faqHeading">Common questions about IRMS.</h2>
+          <p>Quick answers on privacy, evidence uploads, and triage ownership.</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Who can submit an incident report?</summary>
+            <p>Any registered user (students, employees, or staff) can submit an incident report after signing in.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I submit a report anonymously?</summary>
+            <p>No. Reports are linked to your account so officers can follow up. Reporters only see their own submissions; authorized officers and administrators handle triage.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What evidence files are accepted?</summary>
+            <p>Verified PNG, JPG, GIF, WEBP, or PDF files up to 5 MB. Files are validated server-side by magic bytes and restricted to authorized users.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How is status progress tracked?</summary>
+            <p>Open <strong>Incidents</strong> after signing in. Reports progress through New, Under Review, Assigned, In Progress, Resolved, and Closed with timestamped history entries.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What happens when an account with reports is removed?</summary>
+            <p>The account is disabled rather than hard-deleted so incident records, timelines, and uploaded evidence remain intact for audit purposes.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-cta"></div>
+  <div id="site-footer"></div>
+</body>
+</html>

@@ -1,0 +1,57 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Incident Details — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/incident-details.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/constants.js" defer></script>
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+  <script src="JS/incident-details.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content" class="page-container">
+    <a href="incidents.html" class="back-link">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons.svg#i-arrow-left"></use></svg>
+      Back to Incidents
+    </a>
+
+    <div class="page-header">
+      <h1 class="page-title" id="incTitle">Incident</h1>
+      <div id="incBadges" class="badge-group"></div>
+    </div>
+
+    <div id="detailAlert" class="alert"></div>
+
+    <div id="detailWrap" class="details-grid">
+      <section class="card" aria-labelledby="detailsHeading">
+        <h2 class="section-title" id="detailsHeading">Details</h2>
+        <div id="incBody"><p class="text-muted">Loading details…</p></div>
+      </section>
+
+      <div>
+        <section class="card mb-2" id="actionPanel" hidden></section>
+        <section class="card" aria-labelledby="historyHeading">
+          <h2 class="section-title" id="historyHeading">History</h2>
+          <ul class="timeline" id="incTimeline">
+            <li class="text-muted">Loading history…</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

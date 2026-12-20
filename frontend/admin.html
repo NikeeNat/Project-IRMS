@@ -1,0 +1,146 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/admin.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/validation.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+  <script src="JS/admin.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content" class="page-container">
+    <h1 class="page-title">Admin panel</h1>
+    <p class="page-sub">Manage user accounts, review incidents, and read incoming contact messages.</p>
+
+    <div id="adminAlert" class="alert"></div>
+
+    <div class="admin-tabs" role="tablist" aria-label="Administration sections">
+      <button type="button" class="admin-tab active" role="tab" id="tabUsers" aria-selected="true" aria-controls="panelUsers" tabindex="0">Users</button>
+      <button type="button" class="admin-tab" role="tab" id="tabIncidents" aria-selected="false" aria-controls="panelIncidents" tabindex="-1">All incidents</button>
+      <button type="button" class="admin-tab" role="tab" id="tabMessages" aria-selected="false" aria-controls="panelMessages" tabindex="-1">Contact messages</button>
+    </div>
+
+    <section class="admin-panel active" id="panelUsers" role="tabpanel" aria-labelledby="tabUsers">
+      <div class="card mb-3">
+        <h2 class="section-title">Add user</h2>
+        <form id="addUserForm" novalidate>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="newUserName">Full name *</label>
+              <input type="text" id="newUserName" name="name" class="form-control" autocomplete="name" maxlength="120" required>
+              <div class="form-error"></div>
+            </div>
+            <div class="form-group">
+              <label for="newUserEmail">Email *</label>
+              <input type="email" id="newUserEmail" name="email" class="form-control" autocomplete="off" maxlength="254" required>
+              <div class="form-error"></div>
+            </div>
+            <div class="form-group">
+              <label for="newUserDept">Department</label>
+              <input type="text" id="newUserDept" name="dept" class="form-control" autocomplete="off" maxlength="120">
+            </div>
+            <div class="form-group">
+              <label for="newUserRole">Role *</label>
+              <select id="newUserRole" name="role" class="form-control" required>
+                <option value="reporter">Reporter</option>
+                <option value="officer">Officer</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label for="newUserPassword">Password *</label>
+              <div class="input-password-wrap">
+                <input type="password" id="newUserPassword" name="password" class="form-control" autocomplete="new-password" minlength="6" maxlength="128" required>
+                <button type="button" class="btn-icon password-toggle" data-toggle-password="newUserPassword" aria-label="Show password" aria-pressed="false">
+                  <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-eye"></use></svg>
+                </button>
+              </div>
+              <div class="form-hint">Minimum 6 characters.</div>
+              <div class="form-error"></div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Add user</button>
+        </form>
+      </div>
+
+      <div class="card card-flush">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Department</th>
+                <th scope="col">Role / status</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody">
+              <tr><td colspan="6" class="text-center text-muted">Loading users…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-panel" id="panelIncidents" role="tabpanel" aria-labelledby="tabIncidents">
+      <div class="card card-flush">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Title</th>
+                <th scope="col">Category</th>
+                <th scope="col">Status</th>
+                <th scope="col">Reporter</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminIncidentsBody">
+              <tr><td colspan="6" class="text-center text-muted">Loading incidents…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-panel" id="panelMessages" role="tabpanel" aria-labelledby="tabMessages">
+      <div class="card card-flush">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">From</th>
+                <th scope="col">Subject</th>
+                <th scope="col">Message</th>
+                <th scope="col">Date</th>
+              </tr>
+            </thead>
+            <tbody id="contactMessagesBody">
+              <tr><td colspan="5" class="text-center text-muted">Loading messages…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

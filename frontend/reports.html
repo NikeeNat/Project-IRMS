@@ -1,0 +1,49 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/reports.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/constants.js" defer></script>
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+  <script src="JS/reports.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content" class="page-container">
+    <h1 class="page-title">Summary reports</h1>
+    <p class="page-sub">Breakdown of your visible incidents by status, priority, and category.</p>
+
+    <div id="reportsAlert" class="alert"></div>
+
+    <div class="report-grid">
+      <section class="card" aria-labelledby="byStatusTitle">
+        <h2 class="section-title" id="byStatusTitle">By status</h2>
+        <div id="statusBars"><p class="text-muted">Loading…</p></div>
+      </section>
+      <section class="card" aria-labelledby="byPriorityTitle">
+        <h2 class="section-title" id="byPriorityTitle">By priority</h2>
+        <div id="priorityBars"><p class="text-muted">Loading…</p></div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="byCategoryTitle">
+      <h2 class="section-title" id="byCategoryTitle">By category</h2>
+      <div id="categoryBars"><p class="text-muted">Loading…</p></div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

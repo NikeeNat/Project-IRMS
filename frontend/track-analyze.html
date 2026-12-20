@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-header="overlay">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track &amp; Analyze — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/info-pages.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+  <script src="JS/track-analyze.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="listing-hero" data-hero>
+      <img src="assets/slide2.jpg" width="1200" height="800" fetchpriority="high" alt="" class="hero-bg">
+      <div class="listing-hero-inner">
+        <span class="eyebrow eyebrow-dark">Public telemetry</span>
+        <h1>Track &amp; analyze</h1>
+        <p>Live anonymized totals computed directly from incident records, with zero personal details exposed.</p>
+      </div>
+    </section>
+
+    <div class="listing-body">
+      <div id="taAlert" class="alert"></div>
+
+      <section class="info-section" aria-labelledby="overviewHeading">
+        <span class="eyebrow">Snapshot</span>
+        <h2 id="overviewHeading" class="mb-3">Public overview</h2>
+        <div class="ta-stats">
+          <div class="ta-stat"><div class="stat-value" id="taTotal"><span class="skeleton-line" aria-label="Loading"></span></div><div class="stat-label">Total incidents</div></div>
+          <div class="ta-stat"><div class="stat-value" id="taOpen"><span class="skeleton-line" aria-label="Loading"></span></div><div class="stat-label">Open</div></div>
+          <div class="ta-stat"><div class="stat-value" id="taResolved"><span class="skeleton-line" aria-label="Loading"></span></div><div class="stat-label">Resolved or closed</div></div>
+          <div class="ta-stat"><div class="stat-value" id="taRate"><span class="skeleton-line" aria-label="Loading"></span></div><div class="stat-label">Resolution rate</div></div>
+        </div>
+      </section>
+
+      <section class="info-section" aria-labelledby="statusHeading">
+        <span class="eyebrow">Lifecycle</span>
+        <h2 id="statusHeading" class="mb-3">Counts by status</h2>
+        <div class="status-list">
+          <div class="status-item"><span class="badge badge-new">New</span><span class="count" data-status-count="New">—</span></div>
+          <div class="status-item"><span class="badge badge-review">Under Review</span><span class="count" data-status-count="Under Review">—</span></div>
+          <div class="status-item"><span class="badge badge-assigned">Assigned</span><span class="count" data-status-count="Assigned">—</span></div>
+          <div class="status-item"><span class="badge badge-progress">In Progress</span><span class="count" data-status-count="In Progress">—</span></div>
+          <div class="status-item"><span class="badge badge-resolved">Resolved</span><span class="count" data-status-count="Resolved">—</span></div>
+          <div class="status-item"><span class="badge badge-closed">Closed</span><span class="count" data-status-count="Closed">—</span></div>
+        </div>
+      </section>
+
+      <section class="info-section" aria-labelledby="categoryHeading">
+        <span class="eyebrow">Distribution</span>
+        <h2 id="categoryHeading" class="mb-3">Top categories</h2>
+        <div class="card">
+          <div id="taCategoryBars"><p class="text-muted">Loading category breakdown…</p></div>
+        </div>
+      </section>
+
+      <section class="notice-band" aria-labelledby="restrictedTitle">
+        <div>
+          <h2 id="restrictedTitle">Need priority and critical triage metrics?</h2>
+          <p>Priority counts, active critical alerts, and individual report timelines are restricted to signed-in users.</p>
+        </div>
+        <a href="login.html" class="btn-cta">
+          <span class="cta-tile" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+          Sign in
+        </a>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-cta"></div>
+  <div id="site-footer"></div>
+</body>
+</html>

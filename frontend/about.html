@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-header="overlay">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About IRMS — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/info-pages.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="listing-hero" data-hero>
+      <img src="assets/slide2.jpg" width="1200" height="800" fetchpriority="high" alt="" class="hero-bg">
+      <div class="listing-hero-inner">
+        <span class="eyebrow eyebrow-dark">About the platform</span>
+        <h1>About IRMS</h1>
+        <p>How structured intake, explicit ownership, and traceable history replace scattered emails and paper incident logs.</p>
+      </div>
+    </section>
+
+    <div class="listing-body">
+      <section class="info-section" aria-labelledby="valuesHeading">
+        <span class="eyebrow">Core principles</span>
+        <h2 id="valuesHeading" class="mb-2">Designed for clear accountability.</h2>
+        <p class="lead">IRMS captures, triages, assigns, and resolves reports in one role-protected place so ownership stays explicit and every update is permanently logged.</p>
+        <div class="info-grid">
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-bolt"></use></svg></span>
+            <h3>Speed and clarity</h3>
+            <p>One structured intake form captures facts, priority, location, and optional verified evidence without back-and-forth.</p>
+          </div>
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-clock"></use></svg></span>
+            <h3>Traceable history</h3>
+            <p>Every status change, assignment, and investigation note appends to a permanent incident timeline.</p>
+          </div>
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-shield"></use></svg></span>
+            <h3>Confidential access</h3>
+            <p>Server-enforced RBAC ensures reporters only see their own cases; authorized officers and admins handle triage.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-section" aria-labelledby="rolesHeading">
+        <span class="eyebrow">Directory</span>
+        <h2 id="rolesHeading" class="mb-3">Roles &amp; entry points</h2>
+        <div class="dir-grid">
+          <a href="report-incident.html" class="dir-card">
+            <div class="dir-photo"><img src="assets/slide1.jpg" width="1200" height="675" loading="lazy" alt="Reporter submission workflow"></div>
+            <div class="dir-badge" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-user"></use></svg></div>
+            <div class="dir-body">
+              <h3>Reporters</h3>
+              <p>Submit incidents with optional verified images or PDFs, track status, and inspect updates on your own reports.</p>
+              <span class="dir-cta">Submit report <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+            </div>
+          </a>
+          <a href="guidelines.html" class="dir-card">
+            <div class="dir-photo"><img src="assets/slide2.jpg" width="1200" height="800" loading="lazy" alt="Officer triage and investigation"></div>
+            <div class="dir-badge" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-search"></use></svg></div>
+            <div class="dir-body">
+              <h3>Officers &amp; Admins</h3>
+              <p>Review incoming reports, enforce lifecycle transitions, assign ownership, log notes, and manage user accounts.</p>
+              <span class="dir-cta">View guidelines <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+            </div>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-cta"></div>
+  <div id="site-footer"></div>
+</body>
+</html>

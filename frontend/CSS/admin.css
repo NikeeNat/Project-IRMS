@@ -1,0 +1,29 @@
+.admin-tabs {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.admin-tab {
+  min-height: 44px;
+  padding: 10px 22px;
+  background: transparent;
+  border: none;
+  border-right: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-family: inherit;
+  transition: background-color var(--dur-fast) ease-out, color var(--dur-fast) ease-out;
+}
+.admin-tab:last-child { border-right: none; }
+.admin-tab:hover { color: var(--ink); background: var(--surface-alt); }
+.admin-tab[aria-selected="true"],
+.admin-tab.active {
+  background: var(--ink);
+  color: var(--surface);
+}
+.admin-panel { display: none; }
+.admin-panel.active { display: block; }

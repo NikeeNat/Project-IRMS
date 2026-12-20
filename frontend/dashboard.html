@@ -1,0 +1,78 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/dashboard.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+  <script src="JS/dashboard.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content" class="page-container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Welcome back, <span id="greet">there</span></h1>
+        <p class="page-sub">Overview of your visible incident activity.</p>
+      </div>
+      <a href="report-incident.html" class="btn btn-primary">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons.svg#i-plus"></use></svg>
+        New report
+      </a>
+    </div>
+
+    <div id="dashAlert" class="alert"></div>
+
+    <section class="stats-grid" aria-label="Summary metrics">
+      <div class="stat-card"><div class="stat-value" id="statTotal"><span class="skeleton-line" aria-label="Loading"></span></div><div class="stat-label">Total incidents</div></div>
+      <div class="stat-card"><div class="stat-value" id="statOpen"><span class="skeleton-line" aria-label="Loading"></span></div><div class="stat-label">Open</div></div>
+      <div class="stat-card"><div class="stat-value" id="statResolved"><span class="skeleton-line" aria-label="Loading"></span></div><div class="stat-label">Resolved or closed</div></div>
+      <div class="stat-card"><div class="stat-value" id="statCritical"><span class="skeleton-line" aria-label="Loading"></span></div><div class="stat-label">Critical</div></div>
+    </section>
+
+    <div class="dashboard-grid">
+      <section class="card card-flush" aria-labelledby="recentTitle">
+        <div class="card-head-pad">
+          <h2 class="section-title" id="recentTitle">Recent incidents</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Title</th>
+                <th scope="col">Category</th>
+                <th scope="col">Status</th>
+                <th scope="col">Date</th>
+              </tr>
+            </thead>
+            <tbody id="recentBody">
+              <tr><td colspan="5" class="text-center text-muted">Loading incidents…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="activityTitle">
+        <h2 class="section-title" id="activityTitle">Recent activity</h2>
+        <ul class="activity-list" id="activityList">
+          <li class="text-muted">Loading activity…</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

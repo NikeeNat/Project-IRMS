@@ -1,0 +1,88 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/validation.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+  <script src="JS/contact.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content" class="page-container">
+    <h1 class="page-title">Contact us</h1>
+    <p class="page-sub">Questions about access, reporting, or feedback? Send a message for administrator review.</p>
+
+    <div id="contactAlert" class="alert"></div>
+
+    <div class="card form-card">
+      <form id="contactForm" novalidate>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="fullName">Full name *</label>
+            <input type="text" id="fullName" name="fullName" class="form-control" autocomplete="name" maxlength="120" required>
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" class="form-control" autocomplete="email" maxlength="254" required>
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone <span class="label-note">(optional)</span></label>
+            <input type="tel" id="phone" name="phone" class="form-control" autocomplete="tel" maxlength="40" placeholder="Include country code">
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="address">Address <span class="label-note">(optional)</span></label>
+            <input type="text" id="address" name="address" class="form-control" autocomplete="street-address" maxlength="250">
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-group full">
+            <label for="subject">Subject *</label>
+            <select id="subject" name="subject" class="form-control" required>
+              <option value="">Select subject</option>
+              <option>General Enquiry</option>
+              <option>Technical Support</option>
+              <option>Reporting Assistance</option>
+              <option>Account &amp; Access</option>
+              <option>Feedback</option>
+              <option>Other</option>
+            </select>
+            <div class="form-error"></div>
+          </div>
+
+          <div class="form-group full">
+            <label for="message">Message *</label>
+            <textarea id="message" name="message" class="form-control" maxlength="4000" required
+                      placeholder="Describe the reason you are contacting us."></textarea>
+            <div class="form-error"></div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <a href="index.html" class="btn btn-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary">Send message</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

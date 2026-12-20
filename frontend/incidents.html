@@ -1,0 +1,79 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Incidents — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/incidents.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/constants.js" defer></script>
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+  <script src="JS/incidents.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content" class="page-container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Incidents</h1>
+        <p class="page-sub">Search, filter, and open any visible report.</p>
+      </div>
+      <a href="report-incident.html" class="btn btn-primary">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons.svg#i-plus"></use></svg>
+        New report
+      </a>
+    </div>
+
+    <div id="listAlert" class="alert"></div>
+
+    <section class="filters" aria-label="Filter incidents">
+      <label class="sr-only" for="searchInput">Search incidents</label>
+      <input type="search" id="searchInput" class="form-control" placeholder="Search by title, location, or ID" maxlength="120" autocomplete="off">
+
+      <label class="sr-only" for="filterStatus">Filter by status</label>
+      <select id="filterStatus" class="form-control"></select>
+
+      <label class="sr-only" for="filterCategory">Filter by category</label>
+      <select id="filterCategory" class="form-control"></select>
+
+      <label class="sr-only" for="filterPriority">Filter by priority</label>
+      <select id="filterPriority" class="form-control"></select>
+
+      <button type="button" id="clearFiltersBtn" class="btn btn-secondary">Clear</button>
+    </section>
+
+    <div class="card card-flush">
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Title</th>
+              <th scope="col">Category</th>
+              <th scope="col">Location</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Date</th>
+              <th scope="col">Reporter</th>
+            </tr>
+          </thead>
+          <tbody id="incidentsBody">
+            <tr><td colspan="8" class="text-center text-muted">Loading incidents…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>

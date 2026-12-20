@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-header="overlay">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/info-pages.css">
+  <link rel="stylesheet" href="CSS/privacy.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="listing-hero" data-hero>
+      <img src="assets/slide1.jpg" width="1200" height="675" fetchpriority="high" alt="" class="hero-bg">
+      <div class="listing-hero-inner">
+        <span class="eyebrow eyebrow-dark">Trust &amp; governance</span>
+        <h1>Privacy policy</h1>
+        <p>How IRMS collects, uses, and protects your information. Last updated: December 20, 2026.</p>
+      </div>
+    </section>
+
+    <div class="listing-body policy-wrap">
+      <section class="card policy-card">
+        <h2>1. Information we collect</h2>
+        <ul>
+          <li><strong>Account information</strong>: Your name, email address, department, and a salted password hash (<code>pbkdf2:sha256</code>).</li>
+          <li><strong>Incident report data</strong>: Title, category, priority, description, location, incident date, optional people involved, timeline notes, and uploaded evidence (verified images or PDFs up to 5 MB).</li>
+          <li><strong>Contact inquiries</strong>: Fields you submit through the Contact Us form.</li>
+        </ul>
+      </section>
+
+      <section class="card policy-card">
+        <h2>2. How access is scoped</h2>
+        <ul>
+          <li><strong>Reporters</strong> can view only their own submitted reports and attached evidence.</li>
+          <li><strong>Authorized officers and administrators</strong> can view and triage all submitted incidents to ensure timely assignment and response.</li>
+          <li><strong>Public analytics</strong> on Track &amp; Analyze expose anonymized status and category aggregates only, never reporter identities, incident descriptions, or active critical security counts.</li>
+        </ul>
+      </section>
+
+      <section class="card policy-card">
+        <h2>3. Security safeguards</h2>
+        <p>Passwords are stored using salted PBKDF2-SHA256 hashes. Sessions use HTTP-only, SameSite-protected cookies (with <code>Secure</code> and <code>__Host-</code> naming when deployed in production over HTTPS) and server-side session versioning so changing a password or disabling an account invalidates active sessions immediately.</p>
+        <p>Local development runs over <code>http://127.0.0.1:5000</code>. Production deployments must terminate HTTPS/TLS at the reverse proxy or host.</p>
+      </section>
+
+      <section class="card policy-card">
+        <h2>4. Data retention and account removal</h2>
+        <p>When an administrator removes a user who has previously submitted incident reports, the account is disabled rather than hard-deleted so incident audit trails and attached evidence remain intact. Accounts with no submitted reports are permanently deleted.</p>
+      </section>
+
+      <section class="card policy-card">
+        <h2>5. Cookies</h2>
+        <p>IRMS uses one essential session cookie for authentication. It uses zero third-party advertising, analytics, or cross-site tracking cookies.</p>
+      </section>
+
+      <section class="card policy-card">
+        <h2>6. Contact</h2>
+        <p>Questions about this policy can be sent to <a href="mailto:privacy@irms.test">privacy@irms.test</a> or through the <a href="contact.html">Contact us</a> page.</p>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-cta"></div>
+  <div id="site-footer"></div>
+</body>
+</html>

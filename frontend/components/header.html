@@ -1,0 +1,71 @@
+<a href="#main-content" class="skip-link">Skip to content</a>
+
+<header class="main-header" id="mainHeader">
+  <div class="header-inner">
+    <a href="index.html" class="brand">
+      <img src="assets/logo-96.png" alt="" width="36" height="36" class="brand-logo">
+      <span>
+        <span class="brand-title">IRMS</span>
+        <span class="brand-sub">Incident Management</span>
+      </span>
+    </a>
+
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mainNav">
+      <span class="menu-bar"></span>
+      <span class="menu-bar"></span>
+      <span class="menu-bar"></span>
+    </button>
+
+    <nav class="main-nav" id="mainNav" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="guidelines.html">Guidelines</a>
+      <a href="track-analyze.html">Analytics</a>
+      <a href="dashboard.html" data-auth="protected">Dashboard</a>
+      <a href="incidents.html" data-auth="protected">Incidents</a>
+      <a href="reports.html" data-auth="protected">Reports</a>
+
+      <div class="nav-utility">
+        <span class="nav-auth" id="navAuth"></span>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<dialog class="irms-dialog" id="faqsDialog" closedby="any" aria-labelledby="faqsDialogTitle">
+  <div class="dialog-head">
+    <h2 id="faqsDialogTitle">Frequently Asked Questions</h2>
+    <button type="button" class="btn-icon" data-close-dialog aria-label="Close FAQs dialog">
+      <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-x"></use></svg>
+    </button>
+  </div>
+  <div class="dialog-body">
+    <details class="faq-item">
+      <summary>Who can submit an incident report?</summary>
+      <p>Any registered user (students, employees, or staff) can submit an incident report after signing in.</p>
+    </details>
+    <details class="faq-item">
+      <summary>What types of incidents can I report?</summary>
+      <p>Accidents, injuries, safety hazards, security issues, property damage, misconduct, equipment failure, technical problems, and other unexpected events.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Can I submit a report anonymously?</summary>
+      <p>No. Reports are linked to your account so officers can follow up. Reporters only see their own submissions; authorized officers and administrators handle triage.</p>
+    </details>
+    <details class="faq-item">
+      <summary>How do I track the status of my report?</summary>
+      <p>Open <strong>Incidents</strong> after signing in. Each report tracks its lifecycle from New through Under Review, Assigned, In Progress, Resolved, and Closed.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Can I attach evidence?</summary>
+      <p>Yes. Verified PNG, JPG, GIF, WEBP, or PDF files up to 5 MB can be attached directly to a report.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Who reviews and resolves my report?</summary>
+      <p>Authorized officers and administrators triage incoming reports, assign ownership, log investigation notes, and update status through closure.</p>
+    </details>
+  </div>
+  <div class="dialog-foot">
+    <button type="button" class="btn btn-secondary btn-sm" data-close-dialog>Close</button>
+  </div>
+</dialog>

@@ -1,0 +1,204 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Backend, DB, and Frontend Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r backend/requirements.txt
+
+      - name: Verify dependency integrity
+        run: python -m pip check
+
+      - name: Compile backend Python files
+        run: python -m compileall -q backend
+
+      - name: Run pytest integration suite
+        run: python -m pytest backend/tests/test_api.py -v
+
+      - name: Verify fresh SQLite schema and seed integrity
+        run: |
+          python - <<'PY'
+          import pathlib
+          import sqlite3
+          import tempfile
+
+          with tempfile.TemporaryDirectory() as td:
+              db_path = pathlib.Path(td) / "fresh.db"
+              con = sqlite3.connect(str(db_path))
+              con.execute("PRAGMA foreign_keys = ON;")
+              con.executescript(pathlib.Path("database/schema.sql").read_text(encoding="utf-8"))
+              con.executescript(pathlib.Path("database/seed.sql").read_text(encoding="utf-8"))
+              fk_errors = con.execute("PRAGMA foreign_key_check;").fetchall()
+              user_count = con.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+              con.close()
+              assert not fk_errors, f"Foreign key errors: {fk_errors}"
+              assert user_count == 4, f"Expected 4 seeded users, got {user_count}"
+          print("SQLite schema and seed OK")
+          PY
+
+      - name: Verify production boot and fail-fast secret guard
+        run: |
+          python - <<'PY'
+          import os
+          import pathlib
+          import subprocess
+          import sys
+          import tempfile
+
+          env_fail = os.environ.copy()
+          env_fail["IRMS_ENV"] = "production"
+          env_fail.pop("IRMS_SECRET_KEY", None)
+          p1 = subprocess.run(
+              [sys.executable, "-c", "import sys; sys.path.insert(0, 'backend'); import config"],
+              env=env_fail,
+              capture_output=True,
+              text=True,
+          )
+          assert p1.returncode != 0, "Production mode must fail without IRMS_SECRET_KEY"
+
+          with tempfile.TemporaryDirectory() as td:
+              env_ok = os.environ.copy()
+              env_ok["IRMS_ENV"] = "production"
+              env_ok["IRMS_SECRET_KEY"] = "a" * 64
+              env_ok["IRMS_DATABASE_PATH"] = str(pathlib.Path(td) / "prod.db")
+              env_ok["IRMS_UPLOAD_FOLDER"] = str(pathlib.Path(td) / "uploads")
+              code = """
+          import sys
+          sys.path.insert(0, 'backend')
+          from app import create_app
+          from database.db import get_db
+
+          app = create_app()
+          assert app.config['IS_PROD'] is True
+          assert app.config['SESSION_COOKIE_SECURE'] is True
+          assert app.config['SESSION_COOKIE_NAME'] == '__Host-irms_session'
+          assert app.config['SEED_ON_INIT'] is False
+
+          with app.app_context():
+              assert get_db().execute('SELECT COUNT(*) FROM users').fetchone()[0] == 0
+
+          c = app.test_client()
+          r = c.get('/', base_url='https://irms.example')
+          assert r.status_code == 200
+          assert 'max-age=' in r.headers.get('Strict-Transport-Security', '')
+          assert "script-src 'self'" in r.headers.get('Content-Security-Policy', '')
+
+          r2 = c.get('/report-incident.html', base_url='https://irms.example', follow_redirects=False)
+          assert r2.status_code == 302
+          assert r2.headers.get('Cache-Control') == 'no-store'
+
+          r3 = c.get('/api/reports/public-summary', base_url='https://irms.example')
+          assert r3.status_code == 200
+          assert 'critical' not in r3.get_json()
+          assert 'byPriority' not in r3.get_json()
+          print('Production boot checks OK')
+          """
+              p2 = subprocess.run([sys.executable, "-c", code], env=env_ok, capture_output=True, text=True)
+              assert p2.returncode == 0, f"Prod boot check failed: {p2.stderr}"
+          print("Production guard OK")
+          PY
+
+      - name: Check frontend JavaScript syntax
+        run: |
+          for f in frontend/JS/*.js; do
+            node --check "$f"
+          done
+          echo "All JS files passed syntax check"
+
+      - name: Check frontend links, assets, CSP hygiene, and exact casing
+        run: |
+          python - <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          frontend = pathlib.Path("frontend")
+          svg_ids = set(re.findall(r'id="(i-[^"]+)"', (frontend / "assets" / "icons.svg").read_text(encoding="utf-8")))
+          exact_files = {p.relative_to(frontend).as_posix().lower(): p.relative_to(frontend).as_posix() for p in frontend.rglob("*") if p.is_file()}
+          issues = []
+
+          html_files = sorted(frontend.glob("*.html")) + sorted((frontend / "components").glob("*.html"))
+          for hf in html_files:
+              text = hf.read_text(encoding="utf-8")
+              for attr, val in re.findall(r'\b(href|src)="([^"]+)"', text):
+                  if val.startswith(("http://", "https://", "mailto:", "tel:", "#", "data:")):
+                      continue
+                  if "assets/icons.svg#" in val:
+                      sym = val.split("#", 1)[1]
+                      if sym not in svg_ids:
+                          issues.append(f"Missing SVG symbol #{sym} in {hf}")
+                      continue
+                  clean = val.split("?", 1)[0].split("#", 1)[0]
+                  if not clean:
+                      continue
+                  if not (frontend / clean).is_file():
+                      issues.append(f"Broken {attr}={val} in {hf}")
+                  elif exact_files.get(clean.lower()) != clean:
+                      issues.append(f"Case mismatch {clean} in {hf}")
+
+          for jf in sorted((frontend / "JS").glob("*.js")):
+              text = jf.read_text(encoding="utf-8")
+              for sym in re.findall(r'icons\.svg#(i-[a-z0-9-]+)', text) + re.findall(r"['\"](i-[a-z0-9-]+)['\"]", text):
+                  if sym not in svg_ids:
+                      issues.append(f"Missing SVG symbol #{sym} in {jf}")
+              for part in re.findall(r"loadPartial\('([^']+)'", text):
+                  if not (frontend / part).is_file():
+                      issues.append(f"Broken partial {part} in {jf}")
+
+          for p in frontend.rglob("*"):
+              if p.suffix.lower() not in {".html", ".js", ".css"}:
+                  continue
+              txt = p.read_text(encoding="utf-8")
+              if p.suffix.lower() in {".html", ".js"}:
+                  if re.search(r'\bstyle\s*=', txt):
+                      issues.append(f"Inline style= in {p}")
+                  if re.search(r'\bon(?:click|error|load|change|submit)\s*=', txt, re.I):
+                      issues.append(f"Inline handler in {p}")
+                  if re.search(r'\b(?:alert|confirm)\s*\(', txt):
+                      issues.append(f"alert/confirm in {p}")
+              if re.search(r'[\U0001F300-\U0001FAFF\u2600-\u27BF]', txt):
+                  issues.append(f"Emoji in {p}")
+
+          if issues:
+              for issue in issues:
+                  print("ERROR:", issue)
+              sys.exit(1)
+          print("Frontend integrity and hygiene checks OK")
+          PY

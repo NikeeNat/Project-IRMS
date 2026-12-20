@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" data-header="overlay">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page Not Found — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/home.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="home-hero" data-hero>
+      <img src="assets/slide2.jpg" width="1200" height="800" fetchpriority="high" alt="" class="hero-bg">
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="hero-copy">
+          <span class="eyebrow eyebrow-dark">Error 404</span>
+          <h1>This page could not be found.</h1>
+          <p>The link may be outdated or the route does not exist. Return home or submit a new incident report.</p>
+          <a href="index.html" class="btn-cta">
+            <span class="cta-tile" aria-hidden="true">
+              <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-arrow-left"></use></svg>
+            </span>
+            Back to home
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-cta"></div>
+  <div id="site-footer"></div>
+</body>
+</html>

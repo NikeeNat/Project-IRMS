@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" data-header="overlay">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reporting Guidelines — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/info-pages.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <section class="listing-hero" data-hero>
+      <img src="assets/slide1.jpg" width="1200" height="675" fetchpriority="high" alt="" class="hero-bg">
+      <div class="listing-hero-inner">
+        <span class="eyebrow eyebrow-dark">Reference guide</span>
+        <h1>Reporting guidelines</h1>
+        <p>Understand what counts as an incident, how priority works, and how to write a clear, actionable report.</p>
+      </div>
+    </section>
+
+    <div class="listing-body">
+      <section class="info-section" aria-labelledby="categoriesHeading">
+        <span class="eyebrow">Classification</span>
+        <h2 id="categoriesHeading" class="mb-3">Accepted categories</h2>
+        <div class="guide-note" role="note">
+          <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-alert"></use></svg>
+          <p><strong>Emergencies first.</strong> If someone is injured or in immediate danger, contact emergency services or campus security before filing a report here.</p>
+        </div>
+        <div class="info-grid cols-4">
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-heart-pulse"></use></svg></span>
+            <h3>Accident / Injury</h3>
+            <p>Falls, collisions, burns, or near-misses that caused or risked harm.</p>
+          </div>
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-alert"></use></svg></span>
+            <h3>Safety hazard</h3>
+            <p>Wet floors, exposed wiring, blocked exits, or fire risks.</p>
+          </div>
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-lock"></use></svg></span>
+            <h3>Security issue</h3>
+            <p>Unauthorized access, theft, or suspicious activity in secure areas.</p>
+          </div>
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-pin"></use></svg></span>
+            <h3>Property damage</h3>
+            <p>Damage to facilities, furniture, or institutional equipment.</p>
+          </div>
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-message"></use></svg></span>
+            <h3>Misconduct</h3>
+            <p>Harassment, altercations, or policy violations.</p>
+          </div>
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-wrench"></use></svg></span>
+            <h3>Equipment failure</h3>
+            <p>Broken or malfunctioning hardware and lab fixtures.</p>
+          </div>
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-cpu"></use></svg></span>
+            <h3>Technical problem</h3>
+            <p>Software, network, or account access disruptions.</p>
+          </div>
+          <div class="info-tile">
+            <span class="tile-icon" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#i-folder"></use></svg></span>
+            <h3>Other</h3>
+            <p>Any other unexpected event affecting safety or operations.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-section" aria-labelledby="writeHeading">
+        <span class="eyebrow">Quality checklist</span>
+        <h2 id="writeHeading" class="mb-3">Writing a clear report</h2>
+        <div class="tip-grid">
+          <div class="tip-card do">
+            <h3><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons.svg#i-check"></use></svg> Do</h3>
+            <ul>
+              <li>Use a specific title, such as "Water leak at Block C entrance".</li>
+              <li>State what happened, exact date, and room or building location.</li>
+              <li>Describe people involved by name or role when relevant.</li>
+              <li>Attach verified PNG, JPG, GIF, WEBP, or PDF evidence (up to 5 MB).</li>
+            </ul>
+          </div>
+          <div class="tip-card avoid">
+            <h3><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons.svg#i-x"></use></svg> Avoid</h3>
+            <ul>
+              <li>Vague titles like "Issue" or "Something broke".</li>
+              <li>Speculation, rumors, or abusive language.</li>
+              <li>Combining multiple unrelated incidents in one submission.</li>
+              <li>Uploading unnecessary personal data belonging to third parties.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-section" aria-labelledby="priorityHeading">
+        <span class="eyebrow">Severity</span>
+        <h2 id="priorityHeading" class="mb-3">Priority levels</h2>
+        <div class="info-grid cols-4">
+          <div class="level-card">
+            <span class="badge badge-priority-low">Low</span>
+            <p>Minor issue with no immediate danger; safe to schedule routinely.</p>
+          </div>
+          <div class="level-card">
+            <span class="badge badge-priority-medium">Medium</span>
+            <p>Visible disruption needing attention without imminent safety threat.</p>
+          </div>
+          <div class="level-card">
+            <span class="badge badge-priority-high">High</span>
+            <p>Significant risk or operational impact requiring prompt response.</p>
+          </div>
+          <div class="level-card">
+            <span class="badge badge-priority-critical">Critical</span>
+            <p>Active danger, injury, or severe security breach requiring immediate action.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-section" aria-labelledby="lifecycleHeading">
+        <span class="eyebrow">Triage flow</span>
+        <h2 id="lifecycleHeading" class="mb-3">Incident lifecycle</h2>
+        <div class="lifecycle" aria-label="Status progression">
+          <span class="badge badge-new">New</span>
+          <span class="arrow" aria-hidden="true"><svg class="icon icon-sm"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+          <span class="badge badge-review">Under Review</span>
+          <span class="arrow" aria-hidden="true"><svg class="icon icon-sm"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+          <span class="badge badge-assigned">Assigned</span>
+          <span class="arrow" aria-hidden="true"><svg class="icon icon-sm"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+          <span class="badge badge-progress">In Progress</span>
+          <span class="arrow" aria-hidden="true"><svg class="icon icon-sm"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+          <span class="badge badge-resolved">Resolved</span>
+          <span class="arrow" aria-hidden="true"><svg class="icon icon-sm"><use href="assets/icons.svg#i-arrow-right"></use></svg></span>
+          <span class="badge badge-closed">Closed</span>
+        </div>
+        <p class="lead">Every valid transition requires an authorized officer or administrator. Moving a report to <strong>Assigned</strong> requires selecting an active owner, and closed reports can be reopened to <strong>Under Review</strong> if follow-up is needed.</p>
+      </section>
+    </div>
+  </main>
+
+  <div id="site-cta"></div>
+  <div id="site-footer"></div>
+</body>
+</html>

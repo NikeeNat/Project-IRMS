@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.DS_Store
+backend/database/*.db
+backend/uploads/*
+!backend/uploads/.gitkeep

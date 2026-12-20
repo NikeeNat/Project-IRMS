@@ -1,0 +1,76 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — IRMS</title>
+  <link rel="icon" type="image/png" href="assets/favicon-32.png">
+  <link rel="stylesheet" href="CSS/base.css">
+  <link rel="stylesheet" href="CSS/header.css">
+  <link rel="stylesheet" href="CSS/footer.css">
+  <link rel="stylesheet" href="CSS/auth.css">
+  <link rel="stylesheet" href="CSS/responsive.css">
+  <script src="JS/utils.js" defer></script>
+  <script src="JS/api.js" defer></script>
+  <script src="JS/auth.js" defer></script>
+  <script src="JS/validation.js" defer></script>
+  <script src="JS/main.js" defer></script>
+  <script src="JS/layout.js" defer></script>
+  <script src="JS/register.js" defer></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main id="main-content">
+    <div class="auth-wrap">
+      <div class="card auth-card">
+        <div class="auth-head">
+          <div class="auth-icon" aria-hidden="true">
+            <svg class="icon icon-lg"><use href="assets/icons.svg#i-user-plus"></use></svg>
+          </div>
+          <h1>Create account</h1>
+          <p>Register as a reporter to submit incident reports.</p>
+        </div>
+
+        <div id="regAlert" class="alert"></div>
+
+        <form id="regForm" novalidate>
+          <div class="form-group">
+            <label for="name">Full name</label>
+            <input type="text" id="name" name="name" class="form-control" autocomplete="name" maxlength="120" required>
+            <div class="form-error"></div>
+          </div>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" class="form-control" autocomplete="email" maxlength="254" required>
+            <div class="form-error"></div>
+          </div>
+          <div class="form-group">
+            <label for="dept">Department</label>
+            <input type="text" id="dept" name="dept" class="form-control" autocomplete="organization" maxlength="120" required>
+            <div class="form-error"></div>
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-password-wrap">
+              <input type="password" id="password" name="password" class="form-control" autocomplete="new-password" minlength="6" maxlength="128" required>
+              <button type="button" class="btn-icon password-toggle" data-toggle-password="password" aria-label="Show password" aria-pressed="false">
+                <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#i-eye"></use></svg>
+              </button>
+            </div>
+            <div class="form-hint">Use at least 6 characters.</div>
+            <div class="form-error"></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Create account</button>
+        </form>
+
+        <div class="auth-footer">
+          Already have an account? <a href="login.html">Sign in</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+</body>
+</html>
