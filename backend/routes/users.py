@@ -10,7 +10,6 @@ users_bp = Blueprint("users", __name__, url_prefix="/api/users")
 
 
 def _p():
-    """Return the correct SQL placeholder for the active database."""
     return "%s" if current_app.config.get("DATABASE_URL") else "?"
 
 
@@ -25,7 +24,7 @@ def list_users():
         "SELECT * FROM users ORDER BY id ASC"
     ).fetchall()
 
-    return jsonify({"users": [serialize_user(row) for row in rows]}), 200
+    return jsonify({"users": [serialize_user(r) for r in rows]}), 200
 
 
 @users_bp.get("/officers")
@@ -36,27 +35,24 @@ def list_officers():
         SELECT *
         FROM users
         WHERE role IN ('officer', 'admin')
-          AND disabled_at IS NULL
+        AND disabled_at IS NULL
         ORDER BY name ASC
         """
     ).fetchall()
 
-    return jsonify({"users": [serialize_user(row) for row in rows]}), 200
+    return jsonify({"users": [serialize_user(r) for r in rows]}), 200
 
 
 @users_bp.post("")
 @roles_required("admin")
 def create_user():
     data, err_resp = get_json_dict()
-
     if err_resp:
         return err_resp
 
     limits = current_app.config["MAX_FIELD_LENGTHS"]
 
-    name, err = clean_str(
-        data, "name", limits["name"], required=True
-    )
+    name, err = clean_str(data, "name", limits["name"], required=True)
     if err:
         return jsonify({"error": err}), 400
 
@@ -66,9 +62,7 @@ def create_user():
     if err:
         return jsonify({"error": err}), 400
 
-    dept, err = clean_str(
-        data, "dept", limits["dept"], required=False
-    )
+    dept, err = clean_str(data, "dept", limits["dept"], required=False)
     if err:
         return jsonify({"error": err}), 400
 
@@ -172,13 +166,19 @@ def delete_user(user_id: int):
     if existing is None:
         return jsonify({"error": "User not found."}), 404
 
-    inc_count = conn.execute(
-        f"SELECT COUNT(*) FROM incidents WHERE reporter_id = {_p()}",
+    count_row = conn.execute(
+        f"""
+        SELECT COUNT(*) AS total
+        FROM incidents
+        WHERE reporter_id = {_p()}
+        """,
         (user_id,),
-    ).fetchone()[0]
+    ).fetchone()
+
+    inc_count = count_row["total"]
 
     if inc_count > 0:
-        # Preserve incident records, timelines, and uploaded evidence.
+        # Preserve incident records and disable the user account.
         now = utc_now_iso()
 
         conn.execute(
