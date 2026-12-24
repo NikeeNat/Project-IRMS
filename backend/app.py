@@ -159,8 +159,9 @@ def create_app(test_config=None) -> Flask:
 
     return app
 
+app = create_app()
+
 
 if __name__ == "__main__":
-    application = create_app()
     debug_mode = os.environ.get("IRMS_DEBUG", "0").strip() == "1"
-    application.run(host="127.0.0.1", port=5000, debug=debug_mode)
+    app.run(host="127.0.0.1", port=5000, debug=debug_mode)
