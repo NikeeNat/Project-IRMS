@@ -1,6 +1,8 @@
 import io
 import sys
 from pathlib import Path
+import os
+import tempfile
 
 import pytest
 
@@ -8,6 +10,12 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+# Keep automated tests completely separate from production.
+os.environ["DATABASE_URL"] = ""
+os.environ["IRMS_ENV"] = "development"
+os.environ["IRMS_DATABASE_PATH"] = str(
+    Path(tempfile.mkdtemp()) / "import_test.db"
+)
 from app import create_app  # noqa: E402
 from routes.auth_helpers import reset_rate_limits  # noqa: E402
 
