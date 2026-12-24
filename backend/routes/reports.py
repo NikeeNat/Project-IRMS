@@ -1,3 +1,4 @@
+
 from flask import Blueprint, current_app, g, jsonify, request
 
 from database.db import get_db
@@ -13,14 +14,29 @@ from routes.auth_helpers import (
 reports_bp = Blueprint("reports", __name__, url_prefix="/api")
 
 
+def _p():
+    """Return the correct SQL placeholder for the active database."""
+    return "%s" if current_app.config.get("DATABASE_URL") else "?"
+
+
+def _is_postgres():
+    return bool(current_app.config.get("DATABASE_URL"))
+
+
 def _build_summary(conn, reporter_id=None, include_sensitive: bool = True) -> dict:
     if reporter_id is not None:
         rows = conn.execute(
-            "SELECT status, priority, category FROM incidents WHERE reporter_id = ?",
+            f"""
+            SELECT status, priority, category
+            FROM incidents
+            WHERE reporter_id = {_p()}
+            """,
             (reporter_id,),
         ).fetchall()
     else:
-        rows = conn.execute("SELECT status, priority, category FROM incidents").fetchall()
+        rows = conn.execute(
+            "SELECT status, priority, category FROM incidents"
+        ).fetchall()
 
     by_status = {s: 0 for s in STATUSES}
     by_priority = {p: 0 for p in PRIORITIES}
@@ -54,9 +70,11 @@ def _build_summary(conn, reporter_id=None, include_sensitive: bool = True) -> di
         "byStatus": by_status,
         "byCategory": by_category,
     }
+
     if include_sensitive:
         payload["critical"] = critical_count
         payload["byPriority"] = by_priority
+
     return payload
 
 
@@ -65,44 +83,82 @@ def _build_summary(conn, reporter_id=None, include_sensitive: bool = True) -> di
 def private_summary():
     user = g.current_user
     scope_reporter = user["id"] if user["role"] == "reporter" else None
-    summary = _build_summary(get_db(), reporter_id=scope_reporter, include_sensitive=True)
+
+    summary = _build_summary(
+        get_db(),
+        reporter_id=scope_reporter,
+        include_sensitive=True,
+    )
+
     return jsonify(summary), 200
 
 
 @reports_bp.get("/reports/public-summary")
 def public_summary():
-    # Omit live Critical/priority posture counts from unauthenticated endpoint
-    summary = _build_summary(get_db(), reporter_id=None, include_sensitive=False)
+    # Do not expose live Critical or priority counts publicly.
+    summary = _build_summary(
+        get_db(),
+        reporter_id=None,
+        include_sensitive=False,
+    )
+
     return jsonify(summary), 200
 
 
 @reports_bp.post("/contact")
 def submit_contact():
     client_ip = request.remote_addr or "local"
-    if not check_rate_limit("contact", client_ip, max_calls=5, window_sec=60):
-        return jsonify({"error": "Too many messages submitted. Please wait a minute."}), 429
+
+    if not check_rate_limit(
+        "contact",
+        client_ip,
+        max_calls=5,
+        window_sec=60,
+    ):
+        return jsonify(
+            {"error": "Too many messages submitted. Please wait a minute."}
+        ), 429
 
     data, err_resp = get_json_dict()
+
     if err_resp:
         return err_resp
 
     limits = current_app.config["MAX_FIELD_LENGTHS"]
-    full_name, err = clean_str(data, "fullName", limits["name"], required=True)
+
+    full_name, err = clean_str(
+        data, "fullName", limits["name"], required=True
+    )
     if err:
         return jsonify({"error": err}), 400
-    email, err = clean_str(data, "email", limits["email"], required=True)
+
+    email, err = clean_str(
+        data, "email", limits["email"], required=True
+    )
     if err:
         return jsonify({"error": err}), 400
-    phone, err = clean_str(data, "phone", limits["phone"], required=False)
+
+    phone, err = clean_str(
+        data, "phone", limits["phone"], required=False
+    )
     if err:
         return jsonify({"error": err}), 400
-    address, err = clean_str(data, "address", limits["address"], required=False)
+
+    address, err = clean_str(
+        data, "address", limits["address"], required=False
+    )
     if err:
         return jsonify({"error": err}), 400
-    subject, err = clean_str(data, "subject", limits["subject"], required=True)
+
+    subject, err = clean_str(
+        data, "subject", limits["subject"], required=True
+    )
     if err:
         return jsonify({"error": err}), 400
-    message, err = clean_str(data, "message", limits["message"], required=True)
+
+    message, err = clean_str(
+        data, "message", limits["message"], required=True
+    )
     if err:
         return jsonify({"error": err}), 400
 
@@ -111,17 +167,41 @@ def submit_contact():
 
     conn = get_db()
     now = utc_now_iso()
-    cur = conn.execute(
-        """
-        INSERT INTO contact_messages (full_name, email, phone, address, subject, message, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-        """,
-        (full_name, email, phone, address, subject, message, now),
-    )
-    conn.commit()
-    row = conn.execute(
-        "SELECT * FROM contact_messages WHERE id = ?", (cur.lastrowid,)
-    ).fetchone()
+
+    if _is_postgres():
+        row = conn.execute(
+            """
+            INSERT INTO contact_messages (
+                full_name, email, phone, address,
+                subject, message, created_at
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING *
+            """,
+            (full_name, email, phone, address, subject, message, now),
+        ).fetchone()
+
+        conn.commit()
+
+    else:
+        cur = conn.execute(
+            """
+            INSERT INTO contact_messages (
+                full_name, email, phone, address,
+                subject, message, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (full_name, email, phone, address, subject, message, now),
+        )
+
+        conn.commit()
+
+        row = conn.execute(
+            "SELECT * FROM contact_messages WHERE id = ?",
+            (cur.lastrowid,),
+        ).fetchone()
+
     return jsonify({"message": serialize_contact(row)}), 201
 
 
@@ -135,19 +215,28 @@ def list_contact_messages():
         return jsonify({"error": "Invalid pagination parameters."}), 400
 
     conn = get_db()
-    total = conn.execute("SELECT COUNT(*) FROM contact_messages").fetchone()[0]
+
+    total_row = conn.execute(
+        "SELECT COUNT(*) AS total FROM contact_messages"
+    ).fetchone()
+
+    total = total_row["total"]
+
     rows = conn.execute(
-        "SELECT * FROM contact_messages ORDER BY id DESC LIMIT ? OFFSET ?",
+        f"""
+        SELECT *
+        FROM contact_messages
+        ORDER BY id DESC
+        LIMIT {_p()} OFFSET {_p()}
+        """,
         (limit, offset),
     ).fetchall()
-    return (
-        jsonify(
-            {
-                "messages": [serialize_contact(r) for r in rows],
-                "total": total,
-                "limit": limit,
-                "offset": offset,
-            }
-        ),
-        200,
-    )
+
+    return jsonify(
+        {
+            "messages": [serialize_contact(row) for row in rows],
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+        }
+    ), 200
