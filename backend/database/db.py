@@ -138,7 +138,7 @@ def _configure_sqlite_connection(conn: sqlite3.Connection) -> None:
 def _connect_postgres(db_url: str) -> DBConnection:
     import psycopg
 
-    conn = psycopg.connect(db_url, row_factory=_pg_row_factory)
+    conn = psycopg.connect(db_url, row_factory=_pg_row_factory, connect_timeout=10)
     return DBConnection(conn, is_postgres=True)
 
 
