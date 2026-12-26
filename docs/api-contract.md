@@ -13,7 +13,7 @@ Authentication uses HTTP-only SameSite cookies (`irms_session` in dev; `__Host-i
 ## Incidents (`/api/incidents`)
 - `GET /api/incidents` — Auth required; query params `q`, `status`, `category`, `priority`, `limit` (1..200, default 50), `offset`. Reporters see only their own; officers/admins see all -> `200 { incidents, total, limit, offset }`
 - `GET /api/incidents/<id>` — Auth required (owner or officer/admin) -> `200 { incident }` | `403/404`
-- `POST /api/incidents` — Auth required; `multipart/form-data` or JSON (`title`, `category`, `priority`, `incidentDate` YYYY-MM-DD, `location`, `description`, `peopleInvolved?`, `evidenceFile?` magic-byte verified PNG/JPG/GIF/WEBP/PDF <= 5 MB) -> `201 { incident }` | `400/413`
+- `POST /api/incidents` — Auth required; `multipart/form-data` or JSON (`title`, `category`, `priority`, `incidentDate` YYYY-MM-DD, `location`, `description`, `peopleInvolved?`, `evidenceFile?` magic-byte verified PNG/JPG/GIF/WEBP/PDF <= 4 MB, stored in database) -> `201 { incident }` | `400/413`
 - `PATCH /api/incidents/<id>` — Officer/Admin only; Body: `{ status?, priority?, assignedTo?, note? }` (enforces `ALLOWED_TRANSITIONS` and requires active owner for `Assigned`) -> `200 { incident }` | `400/403/404`
 - `DELETE /api/incidents/<id>` — Admin only (also removes evidence file safely) -> `200 { ok: true }` | `403/404`
 - `GET /api/incidents/<id>/evidence` — Auth required (owner or officer/admin); `nosniff` + sandbox CSP; PDFs served as `attachment` -> File stream | `403/404`

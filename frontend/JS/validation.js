@@ -69,7 +69,7 @@ window.Validate = {
     return true;
   },
   file(input, options = {}) {
-    const maxBytes = options.maxBytes || 5 * 1024 * 1024;
+    const maxBytes = options.maxBytes || 4 * 1024 * 1024;
     const allowed = options.allowedExtensions || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf'];
     this.clearError(input);
     const f = input?.files?.[0];
@@ -81,7 +81,7 @@ window.Validate = {
       return false;
     }
     if (f.size > maxBytes) {
-      this.showError(input, 'File exceeds the 5 MB size limit.');
+      this.showError(input, 'File exceeds the 4 MB size limit.');
       input.focus();
       return false;
     }

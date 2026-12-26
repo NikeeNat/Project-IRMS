@@ -31,7 +31,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: "**/requirements.txt"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -133,6 +133,51 @@ jobs:
               p2 = subprocess.run([sys.executable, "-c", code], env=env_ok, capture_output=True, text=True)
               assert p2.returncode == 0, f"Prod boot check failed: {p2.stderr}"
           print("Production guard OK")
+          PY
+
+      - name: Verify Vercel root entrypoint cold start
+        run: |
+          python - <<'PY'
+          import os
+          import pathlib
+          import subprocess
+          import sys
+          import tempfile
+
+          env_fail = os.environ.copy()
+          env_fail["VERCEL"] = "1"
+          env_fail["VERCEL_ENV"] = "production"
+          env_fail.pop("IRMS_SECRET_KEY", None)
+          p1 = subprocess.run(
+              [sys.executable, "-c", "import index"],
+              env=env_fail,
+              capture_output=True,
+              text=True,
+          )
+          assert p1.returncode != 0, "Vercel production mode must fail without IRMS_SECRET_KEY"
+
+          with tempfile.TemporaryDirectory() as td:
+              env_ok = os.environ.copy()
+              env_ok["VERCEL"] = "1"
+              env_ok["VERCEL_ENV"] = "production"
+              env_ok["IRMS_SECRET_KEY"] = "b" * 64
+              env_ok["IRMS_DATABASE_PATH"] = str(pathlib.Path(td) / "vercel.db")
+              env_ok.pop("DATABASE_URL", None)
+              env_ok.pop("POSTGRES_URL", None)
+              code = """
+          import index
+          assert index.app.config['IS_VERCEL'] is True
+          assert index.app.config['SEED_ON_INIT'] is False
+          assert index.app.config['SESSION_COOKIE_NAME'] == '__Host-irms_session'
+          c = index.app.test_client()
+          assert c.get('/', base_url='https://irms.vercel.app').status_code == 200
+          r = c.get('/report-incident.html', base_url='https://irms.vercel.app', follow_redirects=False)
+          assert r.status_code == 302
+          print('Vercel entrypoint OK')
+          """
+              p2 = subprocess.run([sys.executable, "-c", code], env=env_ok, capture_output=True, text=True)
+              assert p2.returncode == 0, f"Vercel entrypoint check failed: {p2.stderr}"
+          print("Vercel check OK")
           PY
 
       - name: Check frontend JavaScript syntax

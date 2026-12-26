@@ -1,6 +1,7 @@
+import io
 import uuid
 from pathlib import Path
-from flask import Blueprint, current_app, g, jsonify, request, send_from_directory
+from flask import Blueprint, current_app, g, jsonify, request, send_file, send_from_directory
 from werkzeug.utils import secure_filename
 
 from database.db import get_db
@@ -19,7 +20,22 @@ incidents_bp = Blueprint("incidents", __name__, url_prefix="/api/incidents")
 
 INCIDENT_SELECT = """
     SELECT
-        i.*,
+        i.id,
+        i.title,
+        i.category,
+        i.description,
+        i.location,
+        i.incident_date,
+        i.people_involved,
+        i.priority,
+        i.status,
+        i.reporter_id,
+        i.assigned_to,
+        i.evidence_filename,
+        i.evidence_stored_name,
+        i.evidence_mime,
+        i.created_at,
+        i.updated_at,
         r.name AS reporter_name,
         a.name AS assigned_name
     FROM incidents i
@@ -31,6 +47,14 @@ _PDF_SIG = b"%PDF-"
 _PNG_SIG = b"\x89PNG\r\n\x1a\n"
 _JPEG_SIG = b"\xff\xd8\xff"
 _GIF_SIGS = (b"GIF87a", b"GIF89a")
+_MIME_BY_EXT = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "gif": "image/gif",
+    "webp": "image/webp",
+    "pdf": "application/pdf",
+}
 
 
 def _allowed_file(filename: str) -> bool:
@@ -214,7 +238,8 @@ def create_incident():
 
     evidence_filename = ""
     evidence_stored_name = ""
-    saved_path = None
+    evidence_mime = ""
+    evidence_data = None
     if file_obj and file_obj.filename:
         safe_orig = secure_filename(file_obj.filename)
         if not safe_orig or not _allowed_file(safe_orig):
@@ -225,29 +250,29 @@ def create_incident():
             return jsonify(
                 {"error": "File contents do not match the declared file extension."}
             ), 400
-        upload_dir = Path(current_app.config["UPLOAD_FOLDER"])
-        upload_dir.mkdir(parents=True, exist_ok=True)
-        stored_name = f"{uuid.uuid4().hex}_{safe_orig}"
-        saved_path = _safe_upload_path(upload_dir, stored_name)
-        if saved_path is None:
-            return jsonify({"error": "Invalid upload destination."}), 400
-        file_obj.save(saved_path)
+        file_bytes = file_obj.read()
+        if len(file_bytes) > current_app.config["MAX_UPLOAD_BYTES"]:
+            return jsonify({"error": "File exceeds the 4 MB limit."}), 413
+        ext = safe_orig.rsplit(".", 1)[1].lower()
         evidence_filename = safe_orig
-        evidence_stored_name = stored_name
+        evidence_stored_name = f"{uuid.uuid4().hex}_{safe_orig}"
+        evidence_mime = _MIME_BY_EXT.get(ext, "application/octet-stream")
+        evidence_data = file_bytes
 
     conn = get_db()
     now = utc_now_iso()
     user = g.current_user
 
     try:
-        cur = conn.execute(
+        incident_id = conn.insert_returning_id(
             """
             INSERT INTO incidents (
                 title, category, description, location, incident_date,
                 people_involved, priority, status, reporter_id, assigned_to,
-                evidence_filename, evidence_stored_name, created_at, updated_at
+                evidence_filename, evidence_stored_name, evidence_mime, evidence_data,
+                created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'New', ?, NULL, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'New', ?, NULL, ?, ?, ?, ?, ?, ?)
             """,
             (
                 title,
@@ -260,11 +285,12 @@ def create_incident():
                 user["id"],
                 evidence_filename,
                 evidence_stored_name,
+                evidence_mime,
+                evidence_data,
                 now,
                 now,
             ),
         )
-        incident_id = cur.lastrowid
 
         conn.execute(
             """
@@ -276,8 +302,6 @@ def create_incident():
         conn.commit()
     except Exception:
         conn.rollback()
-        if saved_path is not None and saved_path.exists():
-            saved_path.unlink(missing_ok=True)
         raise
 
     row, timeline = _fetch_incident_with_timeline(conn, incident_id)
@@ -406,7 +430,9 @@ def update_incident(incident_id: int):
 @roles_required("admin")
 def delete_incident(incident_id: int):
     conn = get_db()
-    row = conn.execute("SELECT * FROM incidents WHERE id = ?", (incident_id,)).fetchone()
+    row = conn.execute(
+        "SELECT id, evidence_stored_name FROM incidents WHERE id = ?", (incident_id,)
+    ).fetchone()
     if row is None:
         return jsonify({"error": "Incident not found."}), 404
 
@@ -436,20 +462,32 @@ def get_evidence(incident_id: int):
     if not stored_name:
         return jsonify({"error": "No evidence file attached to this incident."}), 404
 
-    upload_dir = Path(current_app.config["UPLOAD_FOLDER"])
-    file_path = _safe_upload_path(upload_dir, stored_name)
-    if file_path is None or not file_path.is_file():
-        return jsonify({"error": "Evidence file could not be found on disk."}), 404
-
     download_name = row["evidence_filename"] or stored_name
     is_pdf = download_name.lower().endswith(".pdf")
+    raw_bytes = row["evidence_data"]
 
-    resp = send_from_directory(
-        str(upload_dir.resolve()),
-        stored_name,
-        download_name=download_name,
-        as_attachment=is_pdf,
-    )
+    if raw_bytes is not None:
+        ext = download_name.rsplit(".", 1)[1].lower() if "." in download_name else ""
+        mime = row["evidence_mime"] or _MIME_BY_EXT.get(ext, "application/octet-stream")
+        resp = send_file(
+            io.BytesIO(bytes(raw_bytes)),
+            mimetype=mime,
+            download_name=download_name,
+            as_attachment=is_pdf,
+        )
+    else:
+        upload_dir = Path(current_app.config["UPLOAD_FOLDER"])
+        file_path = _safe_upload_path(upload_dir, stored_name)
+        if file_path is None or not file_path.is_file():
+            return jsonify({"error": "Evidence file could not be found."}), 404
+        resp = send_from_directory(
+            str(upload_dir.resolve()),
+            stored_name,
+            download_name=download_name,
+            as_attachment=is_pdf,
+        )
+
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    resp.headers["Cache-Control"] = "no-store"
     return resp

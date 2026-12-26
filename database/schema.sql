@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS incidents (
     assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
     evidence_filename TEXT NOT NULL DEFAULT '',
     evidence_stored_name TEXT NOT NULL DEFAULT '',
+    evidence_mime TEXT NOT NULL DEFAULT '',
+    evidence_data BLOB,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );

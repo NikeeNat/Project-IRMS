@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, g, jsonify, make_response, request, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database.db import get_db
+from database.db import get_db, is_unique_violation
 from models import is_valid_email, serialize_user, utc_now_iso
 from routes.auth_helpers import check_rate_limit, clean_str, get_json_dict, login_required
 
@@ -23,24 +23,29 @@ def login():
         return jsonify({"error": "Email and password are required."}), 400
     password, err = clean_str(data, "password", limits["password"], required=True, strip=False)
     if err:
-        return jsonify({"error": "Invalid email or password."}), 400 if "string" in err or "maximum" in err else 400
+        return jsonify({"error": "Invalid email or password."}), 400
 
     email = email_raw.lower()
     if not is_valid_email(email):
         return jsonify({"error": "Enter a valid email address."}), 400
 
     client_ip = request.remote_addr or "local"
+    if not check_rate_limit("login_ip", client_ip, max_calls=30, window_sec=60):
+        return jsonify({"error": "Too many login attempts. Please wait a minute and try again."}), 429
     if not check_rate_limit("login", f"{client_ip}:{email}", max_calls=10, window_sec=60):
         return jsonify({"error": "Too many login attempts. Please wait a minute and try again."}), 429
 
     conn = get_db()
-    user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    user = conn.execute("SELECT * FROM users WHERE LOWER(email) = ?", (email,)).fetchone()
     if user is None:
-        check_rate_limit("login_ip", client_ip, max_calls=30, window_sec=60)
         check_password_hash(_DUMMY_HASH, password)
         return jsonify({"error": "Invalid email or password."}), 401
 
-    if user["disabled_at"] is not None or not check_password_hash(user["password_hash"], password):
+    if user["disabled_at"] is not None:
+        check_password_hash(_DUMMY_HASH, password)
+        return jsonify({"error": "Invalid email or password."}), 401
+
+    if not check_password_hash(user["password_hash"], password):
         return jsonify({"error": "Invalid email or password."}), 401
 
     session.clear()
@@ -80,22 +85,28 @@ def register():
         return jsonify({"error": "Password must be at least 6 characters."}), 400
 
     conn = get_db()
-    existing = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+    existing = conn.execute("SELECT id FROM users WHERE LOWER(email) = ?", (email,)).fetchone()
     if existing is not None:
         return jsonify({"error": "Unable to complete registration with that email."}), 409
 
     now = utc_now_iso()
     pw_hash = generate_password_hash(password, method="pbkdf2:sha256")
-    cur = conn.execute(
-        """
-        INSERT INTO users (name, email, password_hash, role, dept, session_version, created_at)
-        VALUES (?, ?, ?, 'reporter', ?, 1, ?)
-        """,
-        (name, email, pw_hash, dept, now),
-    )
-    conn.commit()
+    try:
+        new_id = conn.insert_returning_id(
+            """
+            INSERT INTO users (name, email, password_hash, role, dept, session_version, created_at)
+            VALUES (?, ?, ?, 'reporter', ?, 1, ?)
+            """,
+            (name, email, pw_hash, dept, now),
+        )
+        conn.commit()
+    except Exception as exc:
+        if is_unique_violation(exc):
+            conn.rollback()
+            return jsonify({"error": "Unable to complete registration with that email."}), 409
+        raise
 
-    user = conn.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
+    user = conn.execute("SELECT * FROM users WHERE id = ?", (new_id,)).fetchone()
     session.clear()
     session["user_id"] = user["id"]
     session["sv"] = user["session_version"]

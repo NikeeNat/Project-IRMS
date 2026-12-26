@@ -1,0 +1,15 @@
+.venv
+.git
+.github
+.pytest_cache
+__pycache__
+*.pyc
+*.pyo
+*.db
+*.db-wal
+*.db-shm
+backend/tests
+docs
+overhaulReport.md
+README.md
+LICENSE

@@ -10,6 +10,7 @@ from urllib.parse import quote  # noqa: E402
 
 from flask import Flask, jsonify, make_response, redirect, request, send_from_directory  # noqa: E402
 from werkzeug.exceptions import RequestEntityTooLarge  # noqa: E402
+from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
 
 from config import Config, FRONTEND_DIR  # noqa: E402
 from database.db import close_db, init_db  # noqa: E402
@@ -51,7 +52,9 @@ def create_app(test_config=None) -> Flask:
     if test_config:
         app.config.update(test_config)
 
-    Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
+    if app.config.get("TRUST_PROXY"):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
     seed_db = app.config.get("SEED_ON_INIT", True)
     init_db(app, seed=seed_db)
 
@@ -92,7 +95,7 @@ def create_app(test_config=None) -> Flask:
         resp.headers.setdefault("Content-Security-Policy", CSP_POLICY)
         resp.headers.setdefault("Vary", "Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site")
 
-        if app.config.get("IS_PROD"):
+        if app.config.get("IS_PROD") or app.config.get("IS_HTTPS"):
             resp.headers.setdefault(
                 "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
             )
@@ -106,7 +109,7 @@ def create_app(test_config=None) -> Flask:
 
     @app.errorhandler(RequestEntityTooLarge)
     def handle_too_large(e):
-        return jsonify({"error": "File exceeds the 5 MB limit."}), 413
+        return jsonify({"error": "File exceeds the 4 MB limit."}), 413
 
     @app.errorhandler(404)
     def handle_404(e):

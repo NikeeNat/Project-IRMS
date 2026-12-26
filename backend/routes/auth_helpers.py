@@ -18,8 +18,14 @@ def check_rate_limit(bucket: str, key: str, max_calls: int, window_sec: int) -> 
     if current_app.config.get("DISABLE_RATE_LIMIT"):
         return True
     now = time.monotonic()
-    q = _RATE_BUCKETS[(bucket, key)]
     cutoff = now - window_sec
+    if len(_RATE_BUCKETS) > 2000:
+        stale_keys = [
+            k for k, dq in _RATE_BUCKETS.items() if not dq or dq[-1] < cutoff
+        ]
+        for k in stale_keys:
+            _RATE_BUCKETS.pop(k, None)
+    q = _RATE_BUCKETS[(bucket, key)]
     while q and q[0] < cutoff:
         q.popleft()
     if len(q) >= max_calls:

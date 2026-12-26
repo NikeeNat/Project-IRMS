@@ -1,15 +1,27 @@
 import io
+import os
+import sqlite3
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = BACKEND_DIR.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app import create_app  # noqa: E402
+from database.db import (  # noqa: E402
+    _PgRow,
+    _split_sql_statements,
+    _translate_sql_to_pg,
+    get_db,
+    is_unique_violation,
+)
 from routes.auth_helpers import reset_rate_limits  # noqa: E402
+from routes.incidents import INCIDENT_SELECT  # noqa: E402
 
 
 @pytest.fixture()
@@ -20,6 +32,7 @@ def app(tmp_path):
     test_app = create_app(
         {
             "TESTING": True,
+            "DATABASE_URL": "",
             "DATABASE_PATH": str(db_path),
             "UPLOAD_FOLDER": str(upload_dir),
             "SECRET_KEY": "test-secret-key",
@@ -173,6 +186,7 @@ def test_rate_limiting_login_and_contact(tmp_path):
     limited_app = create_app(
         {
             "TESTING": True,
+            "DATABASE_URL": "",
             "DATABASE_PATH": str(tmp_path / "rl.db"),
             "UPLOAD_FOLDER": str(tmp_path / "uploads"),
             "SECRET_KEY": "rl-secret",
@@ -271,7 +285,7 @@ def test_rbac_transitions_date_and_like_escape(client):
     assert client.post("/api/users", json={"name": "X"}).status_code == 403
 
 
-def test_evidence_magic_bytes_and_safe_headers(client):
+def test_evidence_magic_bytes_and_safe_headers(app, client):
     assert login(client, "user@irms.test", "user123").status_code == 200
 
     # Spoofed extension with HTML contents rejected
@@ -290,7 +304,7 @@ def test_evidence_magic_bytes_and_safe_headers(client):
     )
     assert spoof.status_code == 400
 
-    # Reject file > 5 MB
+    # Reject file > 4 MB (Vercel body limit safe cap)
     oversized = client.post(
         "/api/incidents",
         data={
@@ -300,13 +314,36 @@ def test_evidence_magic_bytes_and_safe_headers(client):
             "incidentDate": "2026-09-20",
             "location": "Lab 1",
             "description": "Testing oversized upload",
-            "evidenceFile": (io.BytesIO(b"x" * (5 * 1024 * 1024 + 10)), "huge.png"),
+            "evidenceFile": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"x" * (4 * 1024 * 1024 + 2)), "huge.png"),
         },
         content_type="multipart/form-data",
     )
     assert oversized.status_code == 413
 
-    # Valid PNG upload
+    # Exact 4 MB file with multipart form fields succeeds (4.25 MB body headroom)
+    exact_4mb = b"\x89PNG\r\n\x1a\n" + b"x" * (4 * 1024 * 1024 - 8)
+    assert len(exact_4mb) == 4 * 1024 * 1024
+    ok_exact = client.post(
+        "/api/incidents",
+        data={
+            "title": "Exact 4MB",
+            "category": "Other",
+            "priority": "Low",
+            "incidentDate": "2026-09-20",
+            "location": "Lab 1",
+            "description": "Exact boundary upload test with metadata.",
+            "evidenceFile": (io.BytesIO(exact_4mb), "exact.png"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert ok_exact.status_code == 201
+
+    # INCIDENT_SELECT must not fetch evidence_data BLOB on list/detail queries
+    assert "evidence_data" not in INCIDENT_SELECT
+    assert "i.*" not in INCIDENT_SELECT
+
+    # Valid PNG upload stored directly in database
+    png_bytes = b"\x89PNG\r\n\x1a\nfake"
     ok_png = client.post(
         "/api/incidents",
         data={
@@ -316,15 +353,26 @@ def test_evidence_magic_bytes_and_safe_headers(client):
             "incidentDate": "2026-09-20",
             "location": "Block A",
             "description": "Window pane cracked.",
-            "evidenceFile": (io.BytesIO(b"\x89PNG\r\n\x1a\nfake"), "window.png"),
+            "evidenceFile": (io.BytesIO(png_bytes), "window.png"),
         },
         content_type="multipart/form-data",
     )
     assert ok_png.status_code == 201
-    png_url = ok_png.get_json()["incident"]["evidenceUrl"]
+    png_inc = ok_png.get_json()["incident"]
+    png_url = png_inc["evidenceUrl"]
+    with app.app_context():
+        db_row = get_db().execute(
+            "SELECT evidence_mime, evidence_data FROM incidents WHERE id = ?",
+            (png_inc["id"],),
+        ).fetchone()
+        assert db_row["evidence_mime"] == "image/png"
+        assert bytes(db_row["evidence_data"]) == png_bytes
+
     dl_png = client.get(png_url)
     assert dl_png.status_code == 200
+    assert dl_png.data == png_bytes
     assert dl_png.headers.get("X-Content-Type-Options") == "nosniff"
+    assert dl_png.headers.get("Cache-Control") == "no-store"
     assert "sandbox" in dl_png.headers.get("Content-Security-Policy", "")
 
     # Valid PDF upload served as attachment
@@ -347,6 +395,7 @@ def test_evidence_magic_bytes_and_safe_headers(client):
     assert dl_pdf.status_code == 200
     assert "attachment" in dl_pdf.headers.get("Content-Disposition", "")
     assert "sandbox" in dl_pdf.headers.get("Content-Security-Policy", "")
+    assert dl_pdf.headers.get("Cache-Control") == "no-store"
 
     # Other reporter cannot download evidence
     assert login(client, "nyan@irms.test", "nyan123").status_code == 200
@@ -397,3 +446,149 @@ def test_public_summary_privacy_and_user_soft_disable(client):
     hard_del = client.delete(f"/api/users/{new_uid}")
     assert hard_del.status_code == 200
     assert hard_del.get_json()["action"] == "deleted"
+
+
+def test_ip_rate_limiting_across_distinct_emails(tmp_path):
+    reset_rate_limits()
+    ip_app = create_app(
+        {
+            "TESTING": True,
+            "DATABASE_URL": "",
+            "DATABASE_PATH": str(tmp_path / "ip_rl.db"),
+            "UPLOAD_FOLDER": str(tmp_path / "uploads"),
+            "SECRET_KEY": "ip-rl-secret",
+            "DISABLE_RATE_LIMIT": False,
+        }
+    )
+    c = ip_app.test_client()
+    for i in range(30):
+        assert login(c, f"user{i}@irms.test", "wrongpw").status_code == 401
+    assert login(c, "user99@irms.test", "wrongpw").status_code == 429
+
+
+def test_proxy_fix_https_origin_csrf(tmp_path):
+    reset_rate_limits()
+    proxy_app = create_app(
+        {
+            "TESTING": True,
+            "TRUST_PROXY": True,
+            "DATABASE_URL": "",
+            "DATABASE_PATH": str(tmp_path / "proxy.db"),
+            "UPLOAD_FOLDER": str(tmp_path / "uploads"),
+            "SECRET_KEY": "proxy-secret",
+            "DISABLE_RATE_LIMIT": True,
+        }
+    )
+    c = proxy_app.test_client()
+    res = c.post(
+        "/api/auth/login",
+        json={"email": "admin@irms.test", "password": "admin123"},
+        headers={
+            "Host": "irms.vercel.app",
+            "X-Forwarded-Proto": "https",
+            "X-Forwarded-Host": "irms.vercel.app",
+            "Origin": "https://irms.vercel.app",
+        },
+    )
+    assert res.status_code == 200
+
+
+def test_vercel_entrypoint_and_env_guards(tmp_path):
+    env_fail = os.environ.copy()
+    env_fail["VERCEL"] = "1"
+    env_fail["VERCEL_ENV"] = "production"
+    env_fail.pop("IRMS_SECRET_KEY", None)
+    p_fail = subprocess.run(
+        [sys.executable, "-c", f"import sys; sys.path.insert(0, {str(PROJECT_ROOT)!r}); import index"],
+        env=env_fail,
+        capture_output=True,
+        text=True,
+    )
+    assert p_fail.returncode != 0
+    assert "IRMS_SECRET_KEY" in p_fail.stderr
+
+    env_short = env_fail.copy()
+    env_short["IRMS_SECRET_KEY"] = "short"
+    p_short = subprocess.run(
+        [sys.executable, "-c", f"import sys; sys.path.insert(0, {str(PROJECT_ROOT)!r}); import index"],
+        env=env_short,
+        capture_output=True,
+        text=True,
+    )
+    assert p_short.returncode != 0
+    assert "32 characters" in p_short.stderr
+
+    env_cfg = os.environ.copy()
+    env_cfg["VERCEL"] = "1"
+    env_cfg["VERCEL_ENV"] = "production"
+    env_cfg["IRMS_SECRET_KEY"] = "a" * 64
+    env_cfg.pop("DATABASE_URL", None)
+    env_cfg.pop("POSTGRES_URL", None)
+    env_cfg.pop("IRMS_SEED_DB", None)
+    env_cfg.pop("IRMS_DATABASE_PATH", None)
+    cfg_check = f"""
+import sys
+sys.path.insert(0, {str(BACKEND_DIR)!r})
+from config import Config
+assert Config.IS_VERCEL is True
+assert Config.IS_PROD is True
+assert Config.TRUST_PROXY is True
+assert Config.SEED_ON_INIT is False
+assert Config.SESSION_COOKIE_SECURE is True
+assert Config.SESSION_COOKIE_NAME == '__Host-irms_session'
+assert Config.DATABASE_PATH == '/tmp/irms.db'
+assert Config.MAX_UPLOAD_BYTES == 4 * 1024 * 1024
+assert Config.MAX_CONTENT_LENGTH == int(4.25 * 1024 * 1024)
+print('OK')
+"""
+    p_cfg = subprocess.run([sys.executable, "-c", cfg_check], env=env_cfg, capture_output=True, text=True)
+    assert p_cfg.returncode == 0, p_cfg.stderr
+
+    env_boot = env_cfg.copy()
+    env_boot["IRMS_DATABASE_PATH"] = str(tmp_path / "vercel_boot.db")
+    boot_check = f"""
+import sys
+sys.path.insert(0, {str(PROJECT_ROOT)!r})
+import index
+c = index.app.test_client()
+r_home = c.get('/', base_url='https://irms.vercel.app')
+assert r_home.status_code == 200
+assert 'max-age=' in r_home.headers.get('Strict-Transport-Security', '')
+r_prot = c.get('/report-incident.html', base_url='https://irms.vercel.app', follow_redirects=False)
+assert r_prot.status_code == 302
+assert r_prot.headers.get('Cache-Control') == 'no-store'
+r_api = c.post(
+    '/api/auth/login',
+    json={{'email': 'nobody@irms.test', 'password': 'wrong'}},
+    headers={{'Host': 'irms.vercel.app', 'X-Forwarded-Proto': 'https', 'X-Forwarded-Host': 'irms.vercel.app', 'Origin': 'https://irms.vercel.app'}},
+)
+assert r_api.status_code == 401
+print('OK')
+"""
+    p_boot = subprocess.run([sys.executable, "-c", boot_check], env=env_boot, capture_output=True, text=True)
+    assert p_boot.returncode == 0, p_boot.stderr
+
+
+def test_postgres_adapter_helpers():
+    sql = "SELECT * FROM users WHERE email = ? AND name = 'a?b' AND status = ?"
+    assert (
+        _translate_sql_to_pg(sql)
+        == "SELECT * FROM users WHERE email = %s AND name = 'a?b' AND status = %s"
+    )
+    script = "PRAGMA foreign_keys = ON;\nINSERT INTO t VALUES ('a;b');\nSELECT 1;"
+    stmts = _split_sql_statements(script, skip_pragma=True)
+    assert stmts == ["INSERT INTO t VALUES ('a;b')", "SELECT 1"]
+
+    row = _PgRow(["id", "email"], [7, "a@b.test"])
+    assert row["id"] == 7
+    assert row[0] == 7
+    assert row["email"] == "a@b.test"
+    assert row[1] == "a@b.test"
+
+    assert is_unique_violation(sqlite3.IntegrityError("UNIQUE constraint failed"))
+
+    class _FakePgUnique(Exception):
+        sqlstate = "23505"
+
+    assert is_unique_violation(_FakePgUnique("duplicate key"))
+    assert not is_unique_violation(RuntimeError("other error"))

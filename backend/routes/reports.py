@@ -111,7 +111,7 @@ def submit_contact():
 
     conn = get_db()
     now = utc_now_iso()
-    cur = conn.execute(
+    new_id = conn.insert_returning_id(
         """
         INSERT INTO contact_messages (full_name, email, phone, address, subject, message, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -120,7 +120,7 @@ def submit_contact():
     )
     conn.commit()
     row = conn.execute(
-        "SELECT * FROM contact_messages WHERE id = ?", (cur.lastrowid,)
+        "SELECT * FROM contact_messages WHERE id = ?", (new_id,)
     ).fetchone()
     return jsonify({"message": serialize_contact(row)}), 201
 

@@ -1,7 +1,7 @@
-from flask import Blueprint, current_app, g, jsonify
+from flask import Blueprint, current_app, g, jsonify, request
 from werkzeug.security import generate_password_hash
 
-from database.db import get_db
+from database.db import get_db, is_unique_violation
 from models import ROLES, is_valid_email, serialize_user, utc_now_iso
 from routes.auth_helpers import clean_str, get_json_dict, roles_required
 
@@ -11,7 +11,16 @@ users_bp = Blueprint("users", __name__, url_prefix="/api/users")
 @users_bp.get("")
 @roles_required("admin")
 def list_users():
-    rows = get_db().execute("SELECT * FROM users ORDER BY id ASC").fetchall()
+    try:
+        limit = min(max(int(request.args.get("limit", 200)), 1), 500)
+        offset = max(int(request.args.get("offset", 0)), 0)
+    except ValueError:
+        return jsonify({"error": "Invalid pagination parameters."}), 400
+    rows = (
+        get_db()
+        .execute("SELECT * FROM users ORDER BY id ASC LIMIT ? OFFSET ?", (limit, offset))
+        .fetchall()
+    )
     return jsonify({"users": [serialize_user(r) for r in rows]}), 200
 
 
@@ -61,22 +70,28 @@ def create_user():
         return jsonify({"error": "Password must be at least 6 characters."}), 400
 
     conn = get_db()
-    existing = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+    existing = conn.execute("SELECT id FROM users WHERE LOWER(email) = ?", (email,)).fetchone()
     if existing is not None:
         return jsonify({"error": "A user with that email already exists."}), 409
 
     now = utc_now_iso()
     pw_hash = generate_password_hash(password, method="pbkdf2:sha256")
-    cur = conn.execute(
-        """
-        INSERT INTO users (name, email, password_hash, role, dept, session_version, created_at)
-        VALUES (?, ?, ?, ?, ?, 1, ?)
-        """,
-        (name, email, pw_hash, role, dept, now),
-    )
-    conn.commit()
+    try:
+        new_id = conn.insert_returning_id(
+            """
+            INSERT INTO users (name, email, password_hash, role, dept, session_version, created_at)
+            VALUES (?, ?, ?, ?, ?, 1, ?)
+            """,
+            (name, email, pw_hash, role, dept, now),
+        )
+        conn.commit()
+    except Exception as exc:
+        if is_unique_violation(exc):
+            conn.rollback()
+            return jsonify({"error": "A user with that email already exists."}), 409
+        raise
 
-    created = conn.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
+    created = conn.execute("SELECT * FROM users WHERE id = ?", (new_id,)).fetchone()
     return jsonify({"user": serialize_user(created)}), 201
 
 

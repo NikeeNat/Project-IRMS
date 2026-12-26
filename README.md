@@ -9,7 +9,7 @@
 
 <p>
   All image and icon assets total <strong>167.2 KB</strong>, the frontend has <strong>0 build dependencies</strong>, and the backend runs from one Python app.<br>
-  3 user roles &middot; 6 lifecycle stages &middot; verified 5 MB uploads &middot; audit timeline &middot; public summary &middot; strict CSP.<br>
+  3 user roles &middot; 6 lifecycle stages &middot; verified 4 MB uploads &middot; audit timeline &middot; public summary &middot; strict CSP.<br>
   No external CDN scripts, no bundler, no third-party trackers.
 </p>
 
@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/backend-Flask-FF5C00?style=flat&logo=flask&logoColor=white" alt="Flask">
   <img src="https://img.shields.io/badge/database-SQLite_WAL-4A90E2?style=flat&logo=sqlite&logoColor=white" alt="SQLite WAL">
   <img src="https://img.shields.io/badge/frontend-Vanilla_JS-1F7A0D?style=flat&logo=javascript&logoColor=white" alt="Vanilla JS">
-  <img src="https://img.shields.io/badge/tests-9_passed-2EA44F?style=flat" alt="9 tests passed">
+  <img src="https://img.shields.io/badge/tests-13_passed-2EA44F?style=flat" alt="13 tests passed">
 </p>
 
 <p>
@@ -50,7 +50,7 @@ For the full history of bugs, security issues, and before-and-after fixes, see [
   - `officer`: views all incidents, updates priority and lifecycle status, assigns active owners, and logs investigation notes on the timeline.
   - `admin`: has officer capabilities plus user management (add, disable, or delete accounts), incident deletion, and contact message review.
 - **Incident lifecycle:** `New -> Under Review -> Assigned -> In Progress -> Resolved -> Closed`. The server enforces valid transitions and requires an active assignee when moving a report to `Assigned`.
-- **Evidence uploads:** accepts PNG, JPG, GIF, WEBP, and PDF files up to 5 MB. Files are checked server-side by magic bytes (not just file extension), stored outside the web root with generated names, and served with `X-Content-Type-Options: nosniff` and a sandbox CSP. PDFs are forced to download as attachments.
+- **Evidence uploads:** accepts PNG, JPG, GIF, WEBP, and PDF files up to 4 MB (sized to fit safely under Vercel's 4.5 MB request body limit). Files are checked server-side by magic bytes (not just file extension), stored in the database (`BLOB` in SQLite, `BYTEA` in PostgreSQL), and served with `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, and a sandbox CSP. PDFs are forced to download as attachments.
 - **Public analytics & support desk:** `/track-analyze.html` reads anonymized aggregate counts from `/api/reports/public-summary` (omitting reporter details, `critical` counts, and priority breakdowns). Contact messages go directly to the database for admin review.
 - **Security defaults:** salted PBKDF2-SHA256 password hashing (1,000,000 iterations), HTTP-only `SameSite` session cookies (`__Host-` + `Secure` in production), server-side `session_version` revocation on logout/password change/disable, Fetch Metadata and `Origin` CSRF checks, strict CSP (`script-src 'self'; style-src 'self'`), server-side `302` redirects for protected HTML pages, and basic rate limiting on login, registration, and contact routes.
 
@@ -148,7 +148,7 @@ On macOS/Linux with the virtual environment activated:
 pytest backend/tests/test_api.py -v
 ```
 
-The suite covers 9 integration tests:
+The suite covers 13 integration and unit tests:
 - Security headers, CSP, path traversal protection, `/api` 404 behavior, and custom `404.html`
 - Server-side `302` redirects and `Cache-Control: no-store` on protected HTML pages
 - CSRF protection via `Sec-Fetch-Site` and `Origin` checks
@@ -158,6 +158,10 @@ The suite covers 9 integration tests:
 - Role-based access control, incident lifecycle transition rules, ISO date checks, and escaped SQL `LIKE` searches
 - Evidence upload magic-byte verification and safe download headers
 - Public summary privacy filtering and soft-disable on user deletion
+- IP-level login rate limiting across distinct emails
+- `ProxyFix` HTTPS `Origin` CSRF validation
+- Vercel root `index.py` entrypoint cold start, `/tmp` fallback, and fail-fast secret guards
+- PostgreSQL SQL placeholder translation, script splitting, and row-adapter indexing
 
 GitHub Actions CI is configured in [.github/workflows/tests.yml](.github/workflows/tests.yml) and runs these tests along with fresh SQLite checks, production boot checks, JS syntax checks, and frontend link/CSP hygiene checks on every push and pull request. Once pushed to GitHub, you can swap the static `tests` badge at the top of this README for your live CI badge:
 
@@ -191,7 +195,21 @@ Never commit `IRMS_SECRET_KEY`, production `.env` files, real user uploads, or p
 
 Flask's built-in development server (`python backend/app.py`) is only for local use.
 
-### 1. Required Environment Variables
+### Deploying on Vercel
+
+The repository includes a root WSGI entrypoint (`index.py`), root `requirements.txt`, `.python-version` (`3.12`), `vercel.json`, and `.vercelignore` so Vercel detects and deploys IRMS with zero manual build commands.
+
+1. **Import the repository:** In Vercel, import your GitHub repo (`Project-IRMS`). Leave the Build Command and Output Directory blank; Vercel picks up `index.py` automatically.
+2. **Attach PostgreSQL (recommended):** Open the **Storage** tab or Vercel Marketplace, add **Neon** (free tier Postgres), and connect it to the project. Vercel injects `DATABASE_URL` automatically. Both `DATABASE_URL` and `POSTGRES_URL` are supported (`postgres://` URLs are normalized to `postgresql://`), and tables are created automatically on first request.
+3. **Set `IRMS_SECRET_KEY`:** In **Settings -> Environment Variables**, add `IRMS_SECRET_KEY` for **Production** (required; the app refuses to boot without it) and **Preview** (recommended so cold starts keep valid sessions). Generate a value with:
+   ```bash
+   python3 -c "import secrets; print(secrets.token_hex(32))"
+   ```
+4. **Demo seeding warning (`IRMS_SEED_DB`):** On Vercel, `IRMS_SEED_DB` defaults to `0` so the public internet cannot sign in with `admin@irms.test` / `admin123`. If you temporarily need the four demo accounts for a live presentation or grading, set `IRMS_SEED_DB=1`, deploy, then **remove `IRMS_SEED_DB` (or set it back to `0`) and change all demo passwords** afterward.
+5. **Ephemeral `/tmp` fallback:** If no `DATABASE_URL` is set on Vercel, the app falls back to `/tmp/irms.db`. `/tmp` is writable only for the lifetime of a single serverless instance and data resets on cold starts, so only use that mode for quick smoke tests.
+6. **Upload size & rate limiting notes:** Uploads are capped at **4 MB** and stored directly in the database so they stay under Vercel's 4.5 MB function request body limit and require no Blob store. The built-in rate limiter keeps counters in memory per serverless instance; for strict cross-instance protection on a high-traffic site, add Vercel Firewall rules or an Upstash Redis limiter.
+
+### 1. Required Environment Variables (Self-Hosted)
 
 | Variable | Value in Production | Purpose |
 |---|---|---|
@@ -224,7 +242,7 @@ waitress-serve --listen=127.0.0.1:8000 --call --chdir=backend app:create_app
 
 In your reverse proxy (Nginx, Caddy, Cloudflare Tunnel, etc.):
 - Terminate TLS (HTTPS). Without HTTPS, browsers will refuse to send the `__Host-` `Secure` session cookie.
-- Set `client_max_body_size 6m;` (slightly above the app's 5 MB upload cap).
+- Set `client_max_body_size 5m;` (slightly above the app's 4 MB upload cap).
 - Forward `Host`, `X-Forwarded-Proto`, and `X-Forwarded-For` headers, and wrap the Flask app in Werkzeug's `ProxyFix` when running behind a trusted proxy so `request.scheme` and client IPs reflect the real request.
 - Serve `frontend/` static files directly from the proxy or CDN with cache headers if traffic grows, while keeping `Cache-Control: no-store` on `/api/*` and protected HTML pages.
 
