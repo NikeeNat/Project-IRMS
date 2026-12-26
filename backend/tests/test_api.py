@@ -1,8 +1,8 @@
+import os
+import tempfile
 import io
 import sys
 from pathlib import Path
-import os
-import tempfile
 
 import pytest
 
@@ -16,6 +16,9 @@ os.environ["IRMS_ENV"] = "development"
 os.environ["IRMS_DATABASE_PATH"] = str(
     Path(tempfile.mkdtemp()) / "import_test.db"
 )
+
+from app import create_app  # noqa: E402
+from routes.auth_helpers import reset_rate_limits  # noqa: E402
 from app import create_app  # noqa: E402
 from routes.auth_helpers import reset_rate_limits  # noqa: E402
 
@@ -28,6 +31,9 @@ def app(tmp_path):
     test_app = create_app(
         {
             "TESTING": True,
+            "DATABASE_URL": "",
+            "IS_PROD": False,
+            "SEED_ON_INIT": True,
             "DATABASE_PATH": str(db_path),
             "UPLOAD_FOLDER": str(upload_dir),
             "SECRET_KEY": "test-secret-key",
