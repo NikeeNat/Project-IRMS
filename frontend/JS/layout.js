@@ -62,13 +62,20 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    const layoutMode = document.documentElement.dataset.layout || '';
+    const isAuthLayout = layoutMode === 'auth';
+    const isWorkspaceLayout = layoutMode === 'workspace';
+
     const authPromise = window.Auth && Auth.init ? Auth.init() : Promise.resolve(null);
-    await Promise.all([
-      loadPartial('components/header.html', 'site-header'),
-      loadPartial('components/cta-band.html', 'site-cta'),
-      loadPartial('components/footer.html', 'site-footer'),
-      authPromise
-    ]);
+    const tasks = [authPromise];
+    if (!isAuthLayout) {
+      tasks.push(loadPartial('components/header.html', 'site-header'));
+      if (!isWorkspaceLayout) {
+        tasks.push(loadPartial('components/cta-band.html', 'site-cta'));
+        tasks.push(loadPartial('components/footer.html', 'site-footer'));
+      }
+    }
+    await Promise.all(tasks);
 
     const y = document.getElementById('year');
     if (y) y.textContent = new Date().getFullYear();
@@ -236,12 +243,10 @@
     window.addEventListener('load', revealVisibleOrAbove, { once: true });
   }
 
-  if ('onpagereveal' in window) {
-    window.addEventListener('pagereveal', (e) => {
-      if (e.viewTransition) {
-        e.viewTransition.ready?.catch(() => {});
-        e.viewTransition.finished?.catch(() => {});
-      }
-    });
-  }
+  // Reload workspace pages restored from bfcache after logout
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && document.documentElement.dataset.layout === 'workspace') {
+      location.reload();
+    }
+  });
 })();

@@ -6,7 +6,8 @@ Authentication uses HTTP-only SameSite cookies (`irms_session` in dev; `__Host-i
 ## Auth (`/api/auth`)
 - `POST /api/auth/login` (rate-limited 10/60s) — Body: `{ email, password }` -> `200 { user }` | `400/401/429`
 - `POST /api/auth/register` (rate-limited 10/60s) — Body: `{ name, email, dept, password }` (6..128 chars, creates `reporter`) -> `201 { user }` | `400/409/429`
-- `POST /api/auth/logout` — Clears session & sends `Clear-Site-Data` -> `200 { ok: true }`
+- `POST /api/auth/logout` — Revokes `session_version`, clears session, & sends `Clear-Site-Data` -> `200 { ok: true }`
+- `GET /api/auth/session` — Public session probe (avoids `401` console noise) -> `200 { authenticated, user }`
 - `GET /api/auth/me` — Auth required -> `200 { user }` | `401`
 - `PUT /api/auth/profile` — Auth required; Body: `{ name, dept?, currentPassword?, newPassword? }` (password change bumps `session_version`, revoking other sessions) -> `200 { user }` | `400`
 

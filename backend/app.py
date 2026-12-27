@@ -32,6 +32,18 @@ PROTECTED_PAGES = frozenset(
     }
 )
 ADMIN_ONLY_PAGES = frozenset({"admin.html"})
+PUBLIC_ONLY_WHEN_SIGNED_OUT = frozenset(
+    {
+        "index.html",
+        "about.html",
+        "guidelines.html",
+        "track-analyze.html",
+        "contact.html",
+        "privacy.html",
+        "login.html",
+        "register.html",
+    }
+)
 
 CSP_POLICY = (
     "default-src 'self'; "
@@ -149,19 +161,39 @@ def create_app(test_config=None) -> Flask:
 
     @app.get("/api/health")
     def health():
+        db_mode = "postgres" if app.config.get("DATABASE_URL") else "sqlite"
+        has_users = False
+        try:
+            from database.db import get_db
+
+            has_users = (
+                get_db().execute("SELECT COUNT(*) FROM users").fetchone()[0] > 0
+            )
+        except Exception:
+            return jsonify({"status": "error", "db": db_mode}), 503
         return (
             jsonify(
                 {
                     "status": "ok",
-                    "db": "postgres" if app.config.get("DATABASE_URL") else "sqlite",
+                    "db": db_mode,
+                    "seeded": has_users,
                 }
             ),
             200,
         )
 
+    def _redirect_no_store(location: str):
+        resp = make_response(redirect(location))
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
     @app.get("/")
     def index():
-        return send_from_directory(str(FRONTEND_DIR), "index.html")
+        if get_current_user() is not None:
+            return _redirect_no_store("/dashboard.html")
+        resp = make_response(send_from_directory(str(FRONTEND_DIR), "index.html"))
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
 
     @app.get("/<path:filename>")
     def frontend_files(filename: str):
@@ -177,13 +209,16 @@ def create_app(test_config=None) -> Flask:
             if user is None:
                 qs = request.query_string.decode("utf-8", errors="ignore")
                 back = f"{filename}?{qs}" if qs else filename
-                resp = make_response(redirect(f"/login.html?redirect={quote(back, safe='')}"))
-                resp.headers["Cache-Control"] = "no-store"
-                return resp
+                return _redirect_no_store(f"/login.html?redirect={quote(back, safe='')}")
             if filename in ADMIN_ONLY_PAGES and user["role"] != "admin":
-                resp = make_response(redirect("/dashboard.html?notice=forbidden"))
-                resp.headers["Cache-Control"] = "no-store"
-                return resp
+                return _redirect_no_store("/dashboard.html?notice=forbidden")
+            resp = make_response(send_from_directory(str(frontend_root), filename))
+            resp.headers["Cache-Control"] = "no-store"
+            return resp
+
+        if filename in PUBLIC_ONLY_WHEN_SIGNED_OUT:
+            if get_current_user() is not None:
+                return _redirect_no_store("/dashboard.html")
             resp = make_response(send_from_directory(str(frontend_root), filename))
             resp.headers["Cache-Control"] = "no-store"
             return resp

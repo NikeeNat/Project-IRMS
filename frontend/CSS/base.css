@@ -92,11 +92,14 @@ body {
 
 main { flex: 1; overflow-x: clip; }
 
-/* Prevent Flash of Protected Navigation */
+/* Prevent Flash of Protected Navigation & keep signed-in users in workspace */
 [data-auth="protected"],
 .main-nav > a[data-auth="protected"] { display: none; }
 html[data-auth="signed-in"] [data-auth="protected"],
 html[data-auth="signed-in"] .main-nav > a[data-auth="protected"] { display: inline-flex; }
+html[data-auth="signed-in"] [data-auth="public"],
+html[data-auth="signed-in"] .main-nav > a[data-auth="public"] { display: none; }
+html[data-layout="workspace"] #site-footer { display: none; }
 
 [hidden] { display: none; }
 
@@ -767,10 +770,6 @@ dialog.irms-dialog::backdrop {
    Cross-Document View Transitions, Entry Animations & Scroll Reveals
    Strictly gated on prefers-reduced-motion & js-motion (never stuck hidden)
    ========================================================================== */
-@keyframes irmsPageOut {
-  from { opacity: 1; transform: translateY(0); }
-  to   { opacity: 0; transform: translateY(-10px); }
-}
 @keyframes irmsPageIn {
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -793,14 +792,9 @@ dialog.irms-dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-  ::view-transition-old(root) {
-    animation: irmsPageOut 220ms var(--ease-smooth) both;
-  }
-  ::view-transition-new(root) {
-    animation: irmsPageIn 340ms var(--ease-smooth) both;
+  /* Cross-browser smooth page entry without ViewTransition abort errors */
+  html:not([data-header="overlay"]) main {
+    animation: irmsPageIn 260ms var(--ease-smooth) backwards;
   }
 
   /* Smooth entry for workspace headers & first cards */

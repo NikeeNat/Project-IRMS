@@ -78,7 +78,7 @@ def test_static_frontend_security_headers_and_api_404(client):
 
     health = client.get("/api/health")
     assert health.status_code == 200
-    assert health.get_json() == {"status": "ok", "db": "sqlite"}
+    assert health.get_json() == {"status": "ok", "db": "sqlite", "seeded": True}
 
 
 def test_protected_pages_redirect_before_render(client):
@@ -102,6 +102,18 @@ def test_protected_pages_redirect_before_render(client):
     assert r_ok.status_code == 200
     assert r_ok.headers.get("Cache-Control") == "no-store"
     assert b"Submit an incident report" in r_ok.data
+
+    # Signed-in user cannot leave workspace for public/auth pages until logging out
+    for pub_path in ("/", "/index.html", "/about.html", "/login.html", "/register.html"):
+        r_pub = client.get(pub_path, follow_redirects=False)
+        assert r_pub.status_code == 302, f"{pub_path} should redirect while signed in"
+        assert r_pub.headers["Location"] == "/dashboard.html"
+        assert r_pub.headers.get("Cache-Control") == "no-store"
+
+    # After logout, public pages load again and workspace redirects back to login
+    assert client.post("/api/auth/logout").status_code == 200
+    assert client.get("/", follow_redirects=False).status_code == 200
+    assert client.get("/dashboard.html", follow_redirects=False).status_code == 302
 
 
 def test_csrf_fetch_metadata_and_origin_guard(client):
@@ -145,6 +157,9 @@ def test_auth_lifecycle_and_session_revocation(app):
     client_b = app.test_client()
 
     assert client_a.get("/api/auth/me").status_code == 401
+    sess_out = client_a.get("/api/auth/session")
+    assert sess_out.status_code == 200
+    assert sess_out.get_json() == {"authenticated": False, "user": None}
     assert login(client_a, "admin@irms.test", "wrong").status_code == 401
 
     reg = client_a.post(
@@ -175,13 +190,19 @@ def test_auth_lifecycle_and_session_revocation(app):
     )
     assert upd.status_code == 200
     assert client_a.get("/api/auth/me").status_code == 200
+    sess_in = client_a.get("/api/auth/session")
+    assert sess_in.status_code == 200
+    assert sess_in.get_json()["authenticated"] is True
     assert client_b.get("/api/auth/me").status_code == 401
 
-    # Logout sends Clear-Site-Data
+    # Logout revokes session_version server-side (copied cookie stops working)
+    assert login(client_b, "sam@irms.test", "newpassword456").status_code == 200
+    assert client_b.get("/api/auth/me").status_code == 200
     lo = client_a.post("/api/auth/logout")
     assert lo.status_code == 200
     assert "cookies" in lo.headers.get("Clear-Site-Data", "")
     assert client_a.get("/api/auth/me").status_code == 401
+    assert client_b.get("/api/auth/me").status_code == 401
     assert login(client_a, "sam@irms.test", "newpassword456").status_code == 200
 
 
@@ -569,7 +590,7 @@ r_api = c.post(
 assert r_api.status_code == 401
 r_health = c.get('/api/health', base_url='https://irms.vercel.app')
 assert r_health.status_code == 200
-assert r_health.get_json() == {{'status': 'ok', 'db': 'sqlite'}}
+assert r_health.get_json() == {{'status': 'ok', 'db': 'sqlite', 'seeded': False}}
 print('OK')
 """
     p_boot = subprocess.run([sys.executable, "-c", boot_check], env=env_boot, capture_output=True, text=True)

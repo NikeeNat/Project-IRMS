@@ -8,7 +8,6 @@
   left: 0;
   right: 0;
   z-index: 900;
-  view-transition-name: site-header;
 }
 
 .main-header {

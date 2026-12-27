@@ -115,10 +115,31 @@ def register():
 
 @auth_bp.post("/logout")
 def logout():
+    from routes.auth_helpers import get_current_user
+
+    user = get_current_user()
+    if user is not None:
+        conn = get_db()
+        conn.execute(
+            "UPDATE users SET session_version = session_version + 1 WHERE id = ?",
+            (user["id"],),
+        )
+        conn.commit()
     session.clear()
     resp = make_response(jsonify({"ok": True}), 200)
     resp.headers["Clear-Site-Data"] = '"cookies", "storage", "cache"'
     return resp
+
+
+@auth_bp.get("/session")
+def get_session():
+    """Return current session state without 401 console noise on public pages."""
+    from routes.auth_helpers import get_current_user
+
+    user = get_current_user()
+    if user is None:
+        return jsonify({"authenticated": False, "user": None}), 200
+    return jsonify({"authenticated": True, "user": serialize_user(user)}), 200
 
 
 @auth_bp.get("/me")

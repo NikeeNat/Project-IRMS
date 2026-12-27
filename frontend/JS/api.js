@@ -50,6 +50,11 @@ window.API = {
     return this._request('/auth/logout', { method: 'POST' });
   },
 
+  async session() {
+    const data = await this._request('/auth/session');
+    return data.user || null;
+  },
+
   async me() {
     const data = await this._request('/auth/me');
     return data.user;

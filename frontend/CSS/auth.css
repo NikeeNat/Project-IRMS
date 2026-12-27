@@ -1,7 +1,17 @@
 .auth-wrap {
   max-width: 460px;
-  margin: 128px auto 72px;
-  padding: 0 20px;
+  margin: 0 auto;
+  padding: 48px 20px;
+}
+html[data-layout="auth"] main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+html[data-layout="auth"] #site-header,
+html[data-layout="auth"] #site-footer {
+  display: none;
 }
 .auth-card {
   padding: 36px 32px;

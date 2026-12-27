@@ -4,7 +4,7 @@ window.Auth = {
 
   async init() {
     try {
-      this._user = await API.me();
+      this._user = await API.session();
     } catch {
       this._user = null;
     }
@@ -69,6 +69,11 @@ window.Auth = {
   renderAuthState() {
     const user = this.getUser();
     document.documentElement.dataset.auth = user ? 'signed-in' : 'signed-out';
+
+    const brand = document.querySelector('a.brand');
+    if (brand) {
+      brand.setAttribute('href', user ? 'dashboard.html' : 'index.html');
+    }
 
     const nav = document.getElementById('mainNav');
     const existingAdmin = document.getElementById('navAdminLink');
