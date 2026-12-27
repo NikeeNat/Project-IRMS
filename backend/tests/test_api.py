@@ -76,6 +76,10 @@ def test_static_frontend_security_headers_and_api_404(client):
     assert client.get("/assets/favicon-32.png").status_code == 200
     assert client.get("/JS/constants.js").status_code == 200
 
+    health = client.get("/api/health")
+    assert health.status_code == 200
+    assert health.get_json() == {"status": "ok", "db": "sqlite"}
+
 
 def test_protected_pages_redirect_before_render(client):
     r_unauth = client.get("/report-incident.html", follow_redirects=False)
@@ -563,10 +567,19 @@ r_api = c.post(
     headers={{'Host': 'irms.vercel.app', 'X-Forwarded-Proto': 'https', 'X-Forwarded-Host': 'irms.vercel.app', 'Origin': 'https://irms.vercel.app'}},
 )
 assert r_api.status_code == 401
+r_health = c.get('/api/health', base_url='https://irms.vercel.app')
+assert r_health.status_code == 200
+assert r_health.get_json() == {{'status': 'ok', 'db': 'sqlite'}}
 print('OK')
 """
     p_boot = subprocess.run([sys.executable, "-c", boot_check], env=env_boot, capture_output=True, text=True)
     assert p_boot.returncode == 0, p_boot.stderr
+
+    import json
+
+    vercel_cfg = json.loads((PROJECT_ROOT / "vercel.json").read_text(encoding="utf-8"))
+    assert vercel_cfg.get("framework") == "flask"
+    assert vercel_cfg["functions"]["index.py"].get("includeFiles") == "{frontend/**,database/**}"
 
 
 def test_postgres_adapter_helpers():

@@ -1,5 +1,6 @@
 import os
 import sys
+import threading
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -56,7 +57,12 @@ def create_app(test_config=None) -> Flask:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     seed_db = app.config.get("SEED_ON_INIT", True)
-    init_db(app, seed=seed_db)
+    lazy_init = bool(app.config.get("IS_VERCEL") and not app.config.get("TESTING"))
+    db_state = {"initialized": False}
+    db_lock = threading.Lock()
+    if not lazy_init:
+        init_db(app, seed=seed_db)
+        db_state["initialized"] = True
 
     app.teardown_appcontext(close_db)
 
@@ -64,6 +70,18 @@ def create_app(test_config=None) -> Flask:
     app.register_blueprint(incidents_bp)
     app.register_blueprint(users_bp)
     app.register_blueprint(reports_bp)
+
+    if lazy_init:
+        _static_prefixes = ("/CSS/", "/JS/", "/assets/", "/components/")
+
+        @app.before_request
+        def ensure_db_initialized():
+            if db_state["initialized"] or request.path.startswith(_static_prefixes):
+                return
+            with db_lock:
+                if not db_state["initialized"]:
+                    init_db(app, seed=seed_db)
+                    db_state["initialized"] = True
 
     @app.before_request
     def csrf_fetch_metadata_guard():
@@ -128,6 +146,18 @@ def create_app(test_config=None) -> Flask:
         if request.path.startswith("/api"):
             return jsonify({"error": "Internal server error."}), 500
         return ("Internal Server Error", 500)
+
+    @app.get("/api/health")
+    def health():
+        return (
+            jsonify(
+                {
+                    "status": "ok",
+                    "db": "postgres" if app.config.get("DATABASE_URL") else "sqlite",
+                }
+            ),
+            200,
+        )
 
     @app.get("/")
     def index():
