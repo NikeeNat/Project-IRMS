@@ -124,9 +124,9 @@ These accounts are created only when `IRMS_SEED_DB=1` (default in development) a
 | Role | Name | Email | Password | Department |
 |---|---|---|---|---|
 | `admin` | Admin User | `admin@irms.test` | `admin123` | Administration |
-| `officer` | Officer Sipho | `officer@irms.test` | `officer123` | Safety |
-| `reporter` | Nicole Moyo | `user@irms.test` | `user123` | Computer Applications |
-| `reporter` | Nyan Tiawon | `nyan@irms.test` | `nyan123` | Computer Applications |
+| `Officer` | Nicole | `officer@irms.test` | `officer123` | Safety |
+| `Officer` | Nicole Moyo | `user@irms.test` | `user123` | Safety |
+| `Officer` | Nyan Nathaniel Tiawon | `nyan@irms.test` | `nyan123` | Safety|
 
 Suggested walkthrough:
 1. Open `http://127.0.0.1:5000` while signed out and click **Report**. You should land straight on the sign-in screen with no flash of the report form.
